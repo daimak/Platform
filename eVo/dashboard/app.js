@@ -676,6 +676,55 @@ function initHolmesReports() {
   };
 }
 
+// Штат острова: «Хозяин» + резиденты (estate-staff.json v7, поля island/resident_of; хвост E-042)
+let islandStaffCache = null;
+async function fetchIslandStaff() {
+  if (islandStaffCache) return islandStaffCache;
+  try {
+    const response = await fetch("/api/staff", { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    islandStaffCache = await response.json();
+  } catch (error) {
+    islandStaffCache = { error: error.message };
+  }
+  return islandStaffCache;
+}
+function islandOwnerFor(staff, islandKey) {
+  if (!staff || !Array.isArray(staff.members)) return null;
+  // хозяин = смотритель острова; резидент (resident_of заполнен) хозяином быть не может,
+  // даже если его island совпадает (Хантер при Магеллане на navigator)
+  const hosts = staff.members.filter((m) =>
+    m.status !== "уволен" && (Array.isArray(m.island) ? m.island.includes(islandKey) : m.island === islandKey));
+  return hosts.find((m) => !m.resident_of) || null;
+}
+function islandChiefHTML(staff, islandKey) {
+  if (!staff || staff.error) return "";
+  const owner = islandOwnerFor(staff, islandKey);
+  if (!owner) return "";
+  const residents = staff.members.filter((m) => m.resident_of === owner.id && m.status !== "уволен");
+  const esc = escapeHtml;
+  return `
+  <div class="glass-panel" id="island-chief-panel" style="margin-bottom: 10px; padding: 10px 14px;">
+    <div style="font-size: 0.84rem; color: #e2e8f0;">
+      <span style="color: #fbbf24;">👑 Хозяин:</span> <b>${esc(owner.name)}</b>
+      <span style="color: var(--text-muted);">— ${esc(owner.rank || "")}, ${esc(owner.status)}</span>
+    </div>
+    ${owner.role ? `<div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 3px;">${esc(owner.role)}</div>` : ""}
+    ${residents.length ? `<div style="font-size: 0.78rem; color: #cbd5e1; margin-top: 5px;">Жильцы: ${residents.map((r) => esc(r.name)).join(", ")}</div>` : ""}
+  </div>`;
+}
+function renderIslandChief(bodyEl, islandKey) {
+  const html = islandChiefHTML(islandStaffCache, islandKey);
+  if (!html || !bodyEl) return;
+  const panel = document.getElementById("island-chief-panel");
+  if (panel) panel.outerHTML = html;
+  else bodyEl.insertAdjacentHTML("afterbegin", html);
+}
+async function refreshIslandChief(bodyEl, islandKey) {
+  await fetchIslandStaff();
+  renderIslandChief(bodyEl, islandKey);
+}
+
 function openIslandModal(islandKey) {
   activeIslandKey = islandKey;
   const refreshButton = document.getElementById("btn-refresh-barrymore");
@@ -713,7 +762,8 @@ function openIslandModal(islandKey) {
 
   // Генерация специфичного контента для каждого острова
   if (bodyEl) {
-    bodyEl.innerHTML = buildIslandContentHTML(islandKey, islandData, lang);
+    bodyEl.innerHTML = islandChiefHTML(islandStaffCache, islandKey) + buildIslandContentHTML(islandKey, islandData, lang);
+    refreshIslandChief(bodyEl, islandKey);
   }
   if (islandKey === "aiSandbox") {
     initAiSandboxTabs();
