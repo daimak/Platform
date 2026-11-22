@@ -327,9 +327,15 @@ async function initEstateStaff() {
 }
 
 function renderEstateStaff(staff) {
+  // Хозяин резидента — по полю resident_of (штат v7, хвост E-042): id хозяина острова -> имя.
+  // У смотрителей островов resident_of пуст — строку «Хозяин» в их карточках не рендерим.
+  const chiefNameById = new Map(
+    [...(staff.members || []), ...(staff.guests || [])].map((m) => [m.id, m.name])
+  );
   const memberRow = (member) => {
     const runtime = RUNTIME_BY_STAFF_ID[member.id];
     const cfg = runtime ? AGENT_RUNTIMES_UI[runtime] : null;
+    const chiefName = member.resident_of ? chiefNameById.get(member.resident_of) : null;
     return `
     <div style="padding: 8px 12px; background: rgba(0,0,0,0.25); border-radius: 6px;">
       <div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline;">
@@ -337,6 +343,7 @@ function renderEstateStaff(staff) {
         <span style="font-size: 0.72rem; color: ${STAFF_STATUS_COLORS[member.status] || "#94a3b8"}; white-space: nowrap;">${escapeHtml(member.status)}</span>
       </div>
       <div style="font-size: 0.8rem; color: #cbd5e1; margin-top: 2px;">${escapeHtml(member.role || "")}</div>
+      ${chiefName ? `<div style="font-size: 0.8rem; margin-top: 2px;"><span style="color: #fbbf24;">👑 Хозяин:</span> <b style="color: #fff;">${escapeHtml(chiefName)}</b></div>` : ""}
       ${member.metric ? `<div style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">Метрика: ${escapeHtml(member.metric)}</div>` : ""}
       ${member.last_pocket_result ? `<div style="font-size: 0.75rem; color: #a7f3d0; margin-top: 4px;">В кармане: ${escapeHtml(member.last_pocket_result)}</div>` : ""}
       ${member.dismiss_reason ? `<div style="font-size: 0.75rem; color: #fca5a5; margin-top: 4px;">Причина увольнения: ${escapeHtml(member.dismiss_reason)}</div>` : ""}
