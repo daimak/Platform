@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<!-- ==========================================================================
+  Platform Evo (eVo) — «ЖИВОЙ МИР» · прототип для выбора (L10, 22.11.2026)
+
+  Standalone-прототип, на выбор Дмитрия. К index.html / app.js НЕ подключён.
+  Самодостаточный: инлайн CSS/JS, ноль внешних запросов.
+
+  Три демо-режима:
+    1) День/ночь   — фон/акценты по локальному времени хоста (4 фазы)
+    2) Присутствие — мини-карта островов штата, светлячки, дуги с пакетами
+    3) Джус        — лента событий с пульс-точками, влёт новых сверху
+
+  Против гочи IAB-рендера по требованию ([[iab-ondemand-render-gotcha]]):
+    - состояние = f(Date.now()) (time-based), одна rAF-петля;
+    - ?static=1 (или prefers-reduced-motion) → всё заморожено на 1 кадре:
+      rAF не зацикливается, таймеров нет, CSS-анимации отключены, каждый
+      «анимированный» элемент имеет явный застывший мид-стейт.
+  Урок №6 Дмитрия: filter:blur не используется, только radial-gradient.
+=========================================================================== -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eVo · Живой мир — прототип для выбора</title>
+<style>
+/* ===== Палитра/шрифты — из eVo/dashboard/style.css ====================== */
+:root {
+  --bg-space: #030712;
+  --bg-glass: rgba(10, 18, 36, 0.88);
+  --bg-glass-card: rgba(15, 27, 54, 0.82);
+  --border-glass: rgba(94, 234, 212, 0.22);
+  --border-gold: rgba(245, 158, 11, 0.4);
+
+  --accent-cyan: #38bdf8;
+  --accent-teal: #2dd4bf;
+  --accent-emerald: #34d399;
+  --accent-amber: #f59e0b;
+  --accent-gold: #fbbf24;
+  --accent-rose: #fb7185;
+  --accent-purple: #c084fc;
+
+  --text-main: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  background: var(--bg-space);
+  /* ambient-фон: только radial-gradient, никакого blur (урок №6) */
+  background-image:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(56, 189, 248, 0.07), transparent 70%),
+    radial-gradient(ellipse 800px 500px at 95% 10%, rgba(192, 132, 252, 0.06), transparent 70%);
+  color: var(--text-main);
+  font-family: var(--font-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 40px; }
+
+/* ===== Шапка ============================================================ */
+header {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+  padding: 14px 18px; margin-bottom: 18px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-glass);
+  border-radius: 12px;
+}
+h1 {
+  font-family: var(--font-mono);
+  font-size: 15px; font-weight: 700; letter-spacing: 2.5px;
+  color: var(--accent-teal); text-transform: uppercase;
+  white-space: nowrap;
+}
+h1 .sub { color: var(--text-muted); font-weight: 400; letter-spacing: 1px; text-transform: none; }
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.chip {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px;
+  padding: 6px 13px; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--text-muted);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  transition: color .25s, border-color .25s, background .25s;
+}
+.chip:hover { color: var(--text-main); border-color: var(--border-glass); }
+.chip.on {
+  color: var(--accent-teal); border-color: rgba(45, 212, 191, 0.55);
+  background: rgba(45, 212, 191, 0.08);
+}
+
+.badge {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px;
+  padding: 5px 10px; border-radius: 6px; text-transform: uppercase;
+  color: var(--accent-gold); border: 1px dashed var(--border-gold);
+  background: rgba(245, 158, 11, 0.07);
+}
+.hidden { display: none !important; }
+
+/* ===== Секции-демо ====================================================== */
+.demo {
+  background: var(--bg-glass-card);
+  border: 1px solid var(--border-glass);
+  border-radius: 12px;
+  padding: 18px 20px 20px;
+  margin-bottom: 18px;
+}
+.demo-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.demo-num { font-family: var(--font-mono); font-size: 12px; color: var(--accent-cyan); letter-spacing: 2px; }
+.demo-title { font-size: 15px; font-weight: 600; letter-spacing: .4px; }
+.demo-ref {
+  margin-left: auto; font-family: var(--font-mono); font-size: 10px;
+  color: var(--text-muted); letter-spacing: .5px;
+}
+.demo-desc { font-size: 12px; color: var(--text-secondary); margin-bottom: 14px; max-width: 860px; }
+
+/* Переключатель видов: day | presence | juice | all (по умолчанию — всё сразу) */
+body[data-view="day"]      .demo:not(#demo-day)      { display: none; }
+body[data-view="presence"] .demo:not(#demo-presence) { display: none; }
+body[data-view="juice"]    .demo:not(#demo-juice)    { display: none; }
+
+/* ===== 01 · День/ночь =================================================== */
+.dn-panel {
+  --pn-bg: #030712;
+  --pn-accent: #2dd4bf;
+  --pn-accent2: #38bdf8;
+  position: relative; overflow: hidden;
+  border: 1px solid rgba(94, 234, 212, 0.30);
+  border-radius: 10px;
+  height: 230px;
+  background-color: var(--pn-bg);
+  transition: background-color 1.6s ease, border-color 1.6s ease;
+}
+.dn-glow {
+  position: absolute; width: 340px; height: 340px; border-radius: 50%;
+  pointer-events: none; opacity: 0;
+  transition: opacity 1.8s ease;
+}
+.glow-morning { left: -60px;  bottom: -180px; background: radial-gradient(circle, rgba(251,191,36,.26), rgba(245,158,11,.07) 55%, transparent 72%); }
+.glow-day     { left: 50%;    top: -190px;    margin-left: -170px; background: radial-gradient(circle, rgba(56,189,248,.20), rgba(56,189,248,.05) 55%, transparent 72%); }
+.glow-evening { right: -70px; bottom: -170px; background: radial-gradient(circle, rgba(251,113,133,.24), rgba(192,132,252,.08) 55%, transparent 72%); }
+.glow-night   { left: 6%;     top: -170px;    background: radial-gradient(circle, rgba(45,212,191,.14), rgba(45,212,191,.04) 55%, transparent 72%); }
+
+[data-phase="morning"] .glow-morning, [data-phase="day"] .glow-day,
+[data-phase="evening"] .glow-evening, [data-phase="night"] .glow-night { opacity: 1; }
+
+.stars { position: absolute; inset: 0 0 34px 0; pointer-events: none; opacity: 0; transition: opacity 1.8s ease; }
+[data-phase="night"] .stars { opacity: 1; }
+[data-phase="evening"] .stars { opacity: .45; }
+.stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #e2e8f0; opacity: .8; }
+body:not(.static) .stars i { animation: twinkle 3.4s ease-in-out infinite alternate; }
+.stars i:nth-child(3n)   { animation-delay: .7s; }
+.stars i:nth-child(4n)   { animation-delay: 1.4s; }
+.stars i:nth-child(5n)   { animation-delay: 2.1s; }
+@keyframes twinkle { from { opacity: .35; } to { opacity: .95; } }
+
+/* Силуэт причала/кранов у горизонта — плоские тёмные прямоугольники */
+.horizon {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 34px;
+  background: #04070f; border-top: 1px solid rgba(94, 234, 212, 0.10);
+}
+.horizon .pile  { position: absolute; bottom: 34px; width: 3px; background: #050a14; }
+.horizon .arm   { position: absolute; bottom: 46px; height: 3px; background: #050a14; }
+.horizon .hut   { position: absolute; bottom: 34px; height: 16px; width: 34px; background: #050a14; }
+
+.dn-hud {
+  position: absolute; left: 16px; bottom: 46px;
+  display: flex; align-items: baseline; gap: 10px;
+  font-family: var(--font-mono);
+}
+.dn-hud .time { font-size: 26px; font-weight: 700; color: var(--text-main); letter-spacing: 1px; }
+.dn-hud .phase {
+  font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--pn-accent); transition: color 1.6s ease;
+  border: 1px solid currentColor; border-radius: 5px; padding: 3px 8px;
+}
+.dn-hud .acc {
+  font-size: 10px; color: var(--text-muted); letter-spacing: 1px;
+}
+.dn-hud .acc b { color: var(--pn-accent2); font-weight: 400; transition: color 1.6s ease; }
+
+.dn-titlebar {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between;
+  padding: 8px 14px;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.2px;
+  color: var(--text-muted);
+  background: linear-gradient(rgba(3, 7, 18, 0.55), transparent);
+}
+
+/* Мини-карточки всех 4 фаз — предпросмотр без ожидания */
+.dn-cards { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.dn-card {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 11px;
+  padding: 8px 12px; border-radius: 8px; cursor: pointer;
+  background: rgba(3, 7, 18, 0.6); color: var(--text-secondary);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  transition: border-color .25s, color .25s;
+}
+.dn-card:hover { border-color: var(--border-glass); color: var(--text-main); }
+.dn-card.on { border-color: rgba(45, 212, 191, 0.6); color: var(--text-main); }
+.dn-card .sw { width: 14px; height: 14px; border-radius: 4px; flex: none; border: 1px solid rgba(255,255,255,.14); }
+.dn-card .nm { color: var(--text-main); }
+.dn-card .hr { color: var(--text-muted); font-size: 10px; }
+.dn-card .acc { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dn-card.auto { margin-left: auto; color: var(--accent-cyan); border-color: rgba(56,189,248,.4); }
+
+/* ===== 02 · Присутствие ================================================= */
+.map-wrap {
+  position: relative;
+  border: 1px solid var(--border-glass); border-radius: 10px; overflow: hidden;
+  background:
+    repeating-linear-gradient(0deg,  rgba(56,189,248,.045) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(90deg, rgba(56,189,248,.045) 0 1px, transparent 1px 34px),
+    #050a18;
+}
+.map-wrap svg { display: block; width: 100%; height: auto; }
+.map-note {
+  position: absolute; top: 8px; right: 12px;
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .8px;
+  color: var(--text-muted);
+}
+.island-rect { fill: rgba(15, 27, 54, 0.92); stroke: rgba(94, 234, 212, 0.35); stroke-width: 1; rx: 8; }
+g.island:hover .island-rect { stroke: rgba(94, 234, 212, 0.8); }
+.island-name { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; fill: var(--text-main); letter-spacing: .5px; }
+.island-role { font-family: var(--font-mono); font-size: 8.5px; fill: var(--text-muted); letter-spacing: .6px; }
+.island-st   { font-family: var(--font-mono); font-size: 9px; letter-spacing: .4px; }
+
+.arc { fill: none; stroke-width: 1.4; stroke-dasharray: 3 7; opacity: .5; }
+body:not(.static) .arc { animation: dashFlow 1.6s linear infinite; }
+@keyframes dashFlow { to { stroke-dashoffset: -10; } }
+
+/* Светлячки-резиденты: «в море» = пульс (золото), «на причале» = ровный огонёк (тил) */
+.ff-calm { fill: #2dd4bf; opacity: .85; }
+body:not(.static) .ff-calm { animation: breathe 4.5s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { opacity: .55; } 50% { opacity: .95; } }
+.ff-live { fill: #fbbf24; }
+.ff-halo {
+  fill: none; stroke: #fbbf24; stroke-width: 1.2; opacity: .7;
+  transform-box: fill-box; transform-origin: center;
+}
+body:not(.static) .ff-halo { animation: ffPulse 2.4s ease-out infinite; }
+@keyframes ffPulse {
+  0%   { opacity: .75; transform: scale(.85); }
+  70%  { opacity: 0;   transform: scale(2.1); }
+  100% { opacity: 0;   transform: scale(2.1); }
+}
+.st-sea   { fill: #fbbf24; }
+.st-dock  { fill: #2dd4bf; }
+
+.map-legend {
+  margin-top: 10px; font-family: var(--font-mono); font-size: 10.5px;
+  color: var(--text-muted); letter-spacing: .4px;
+  display: flex; gap: 18px; flex-wrap: wrap;
+}
+.map-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+/* ===== 03 · Джус событий ================================================ */
+.juice-grid { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.feed {
+  list-style: none; flex: 1 1 420px; min-width: 320px;
+  background: rgba(3, 7, 18, 0.55);
+  border: 1px solid var(--border-glass); border-radius: 10px;
+  padding: 10px 14px;
+}
+.ev {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 2px; border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  font-size: 12.5px;
+}
+.ev:last-child { border-bottom: none; }
+.ev-time { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); flex: none; width: 40px; }
+.ev-txt { color: var(--text-secondary); }
+body:not(.static) .ev-in { animation: flyIn .5s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes flyIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+body:not(.static) .ev-out { animation: fadeOut .3s ease both; }
+@keyframes fadeOut { to { opacity: 0; transform: translateY(8px); } }
+
+.ev-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ev-dot::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%;
+  border: 1.4px solid; border-color: inherit;
+  transform-box: border-box;
+}
+body:not(.static) .ev-dot::after { animation: evPing 2.2s ease-out infinite; }
+@keyframes evPing {
+  0%   { opacity: .8; transform: scale(.6); }
+  75%  { opacity: 0;  transform: scale(2.0); }
+  100% { opacity: 0;  transform: scale(2.0); }
+}
+.t-hunt   { background: var(--accent-cyan);    border-color: rgba(56,189,248,.8); }
+.t-kev    { background: var(--accent-rose);    border-color: rgba(251,113,133,.8); }
+.t-round  { background: var(--accent-emerald); border-color: rgba(52,211,153,.8); }
+.t-ship   { background: var(--accent-teal);    border-color: rgba(45,212,191,.8); }
+.t-offer  { background: var(--accent-gold);    border-color: rgba(251,191,36,.8); }
+.t-scrape { background: var(--accent-purple);  border-color: rgba(192,132,252,.8); }
+.t-storm  { background: var(--accent-amber);   border-color: rgba(245,158,11,.8); }
+
+.juice-side { flex: 0 1 300px; min-width: 260px; font-size: 12px; color: var(--text-secondary); line-height: 1.65; }
+.juice-side .kpi {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px;
+  color: var(--text-muted); margin-bottom: 10px;
+}
+.juice-side .kpi b { color: var(--accent-emerald); font-size: 18px; font-weight: 700; }
+
+/* ===== Как внедрять ===================================================== */
+.rollout {
+  background: var(--bg-glass);
+  border: 1px solid var(--border-gold);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+}
+.rollout h2 {
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 2px;
+  color: var(--accent-gold); text-transform: uppercase; margin-bottom: 12px;
+}
+.rollout ol { list-style: none; counter-reset: ro; }
+.rollout li {
+  counter-increment: ro; position: relative;
+  padding: 8px 0 8px 34px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.6;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+.rollout li:first-child { border-top: none; }
+.rollout li::before {
+  content: counter(ro, decimal-leading-zero);
+  position: absolute; left: 0; top: 9px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--accent-gold); letter-spacing: 1px;
+}
+.rollout b { color: var(--text-main); }
+.rollout code { font-family: var(--font-mono); font-size: 11px; color: var(--accent-cyan); }
+
+footer {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .8px;
+  color: var(--text-muted); text-align: center; padding-top: 4px;
+}
+
+/* ===== Static mode (?static=1 / prefers-reduced-motion) ==================
+   Всё заморожено на 1 кадре: каждый «живой» элемент получает явный
+   застывший мид-стейт (видимый, репрезентативный), а не нулевой кадр. */
+body.static .ff-halo,
+body.static .ff-calm,
+body.static .stars i,
+body.static .arc,
+body.static .ev-dot::after,
+body.static .ev-in { animation: none !important; }
+body.static .ff-halo     { opacity: .5;  transform: scale(1.5); }
+body.static .ev-dot::after { opacity: .35; transform: scale(1.6); }
+body.static .stars i     { opacity: .85; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body data-view="all">
+<div class="wrap">
+
+<header>
+  <h1>Живой мир <span class="sub">· прототип для выбора</span></h1>
+  <nav class="chips">
+    <button class="chip" data-view="day">день/ночь</button>
+    <button class="chip" data-view="presence">присутствие</button>
+    <button class="chip" data-view="juice">джус событий</button>
+    <button class="chip on" data-view="all">всё сразу</button>
+  </nav>
+  <span id="staticBadge" class="badge hidden">static mode</span>
+</header>
+
+<!-- ===== 01 · День/ночь ================================================== -->
+<section class="demo" id="demo-day">
+  <div class="demo-head">
+    <span class="demo-num">01</span>
+    <span class="demo-title">День/ночь по локальному времени хоста</span>
+    <span class="demo-ref">референс: Animal Crossing · время хоста, ноль запросов</span>
+  </div>
+  <p class="demo-desc">Панель-«парток»: фон и акценты плавно плывут по 4 фазам суток
+    (утро 05–10 · день 10–17 · вечер 17–20 · ночь 20–05). Индикатор показывает время хоста.
+    Карточки ниже — предпросмотр всех фаз без ожидания; клик применяет фазу к панели.</p>
+
+  <div class="dn-panel" id="dnPanel" data-phase="night">
+    <div class="dn-glow glow-morning"></div>
+    <div class="dn-glow glow-day"></div>
+    <div class="dn-glow glow-evening"></div>
+    <div class="dn-glow glow-night"></div>
+    <div class="stars" id="stars"></div>
+    <div class="horizon">
+      <div class="pile" style="left:12%; height:26px;"></div>
+      <div class="arm"  style="left:12%; width:56px;"></div>
+      <div class="pile" style="left: calc(12% + 53px); height:12px;"></div>
+      <div class="pile" style="left:34%; height:18px;"></div>
+      <div class="hut"  style="left:52%;"></div>
+      <div class="pile" style="left:74%; height:22px;"></div>
+      <div class="arm"  style="left:74%; width:44px;"></div>
+      <div class="pile" style="left: calc(74% + 41px); height:10px;"></div>
+    </div>
+    <div class="dn-titlebar"><span>eVo/dashboard · мир</span><span>панель-парток · демо</span></div>
+    <div class="dn-hud">
+      <span class="time" id="hudTime">--:--</span>
+      <span class="phase" id="hudPhase">ночь</span>
+      <span class="acc">accent <b id="hudAcc">#2dd4bf</b></span>
+    </div>
+  </div>
+
+  <div class="dn-cards" id="dnCards">
+    <button class="dn-card" data-ph="morning"><span class="sw" style="background:#0b1324"></span><span class="nm">утро</span><span class="hr">05–10</span><span class="acc" style="background:#fbbf24"></span></button>
+    <button class="dn-card" data-ph="day"><span class="sw" style="background:#0a1a33"></span><span class="nm">день</span><span class="hr">10–17</span><span class="acc" style="background:#38bdf8"></span></button>
+    <button class="dn-card" data-ph="evening"><span class="sw" style="background:#140a24"></span><span class="nm">вечер</span><span class="hr">17–20</span><span class="acc" style="background:#c084fc"></span></button>
+    <button class="dn-card" data-ph="night"><span class="sw" style="background:#030712"></span><span class="nm">ночь</span><span class="hr">20–05</span><span class="acc" style="background:#2dd4bf"></span></button>
+    <button class="dn-card auto" id="dnAuto">по времени хоста</button>
+  </div>
+</section>
+
+<!-- ===== 02 · Присутствие агентов ======================================== -->
+<section class="demo" id="demo-presence">
+  <div class="demo-head">
+    <span class="demo-num">02</span>
+    <span class="demo-title">Присутствие агентов: острова · светлячки · дуги</span>
+    <span class="demo-ref">референсы: Cybermap-дуги · AI Town · Figma-курсоры</span>
+  </div>
+  <p class="demo-desc">Мини-карта поместья: абстрактные острова штата, у каждого — светлячок резидента.
+    Агент «в море» — пульсирующий золотой огонёк, «на причале» — ровный тиловый. Между островами —
+    дуги-трассы с бегущими пакетами (как Cybermap). Снапшот захардкожен.</p>
+
+  <div class="map-wrap">
+    <svg id="mapSvg" viewBox="0 0 860 460" role="img" aria-label="Мини-карта поместья: острова штата и морские трассы"></svg>
+    <div class="map-note">snapshot 22.11 · в проде — /api/agents/ops</div>
+  </div>
+  <div class="map-legend">
+    <span><i class="dot st-sea"></i>пульс — агент в море</span>
+    <span><i class="dot st-dock"></i>ровный огонёк — на причале</span>
+    <span><i class="dot" style="background:#38bdf8"></i>дуги — трассы, пакеты — движение</span>
+  </div>
+</section>
+
+<!-- ===== 03 · Джус событий =============================================== -->
+<section class="demo" id="demo-juice">
+  <div class="demo-head">
+    <span class="demo-num">03</span>
+    <span class="demo-title">Джус событий: пульс-точки и влёт новых</span>
+    <span class="demo-ref">референс: «Juice it or lose it» · лента живёт</span>
+  </div>
+  <p class="demo-desc">Лента событий с пульс-точками по типам. Каждые ~6.5 с сверху влетает новое событие,
+    хвост уходит вниз и растворяется (максимум 7 строк). В static-режиме — один кадр с полной лентой.</p>
+
+  <div class="juice-grid">
+    <ul class="feed" id="feed"></ul>
+    <div class="juice-side">
+      <div class="kpi">событий за смену: <b id="evCount">00</b></div>
+      Типовые события уже в ленте: вакансии Хантера, KEV-дельта, раунды, рейсы «Вестника»,
+      офферы, скрапер, шторм Maelstorm. Пульс-точка продолжает жить после влёта — лента
+      «дышит» даже без новых строк. В проде тип события красит и точку, и свечение счётчика.
+    </div>
+  </div>
+</section>
+
+<!-- ===== Как внедрять ==================================================== -->
+<section class="rollout">
+  <h2>Как внедрять — по слоям дашборда</h2>
+  <ol>
+    <li><b>День/ночь → слой «шапка/фон всего дашборда».</b> 4 фазы как CSS-переменные <code>:root</code>
+      в style.css, переключаемые по локальному времени хоста; маленький индикатор «20:41 · ночь» в топбаре.
+      Ноль запросов, ноль зависимостей, transition на background-color/border-color.</li>
+    <li><b>Присутствие → слой «панель штата» (agents-ops / оверлей world-map).</b> Мини-карта + светлячки
+      читают <code>/api/agents/ops</code> — поллинг уже существует, новых эндпоинтов нет; дуги-пакеты —
+      по морским трассам из рейсов.</li>
+    <li><b>Джус → слой «лента хроники» (chronicle / command-center).</b> Влёт новых событий сверху
+      (CSS-анимация на prepend), пульс-точка при закрытии заказа, вспышка на KEV-дельте;
+      источник — существующий events-поток.</li>
+  </ol>
+</section>
+
+<footer>?static=1 — заморозка для IAB-скриншотов · prefers-reduced-motion учитывается · одна rAF-петля · ambient ≤1–2% CPU · filter:blur не используется (урок №6)</footer>
+
+</div>
+
+<script>
+'use strict';
+/* ==========================================================================
+   ЖИВОЙ МИР · прототип. Одна rAF-петля, состояние = f(Date.now()).
+   ?static=1 → один кадр, без таймеров, без бесконечных CSS-анимаций.
+   ========================================================================== */
+var qs = new URLSearchParams(location.search);
+var STATIC = qs.has('static') && qs.get('static') !== '0';
+if (!STATIC && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  STATIC = true; /* уважаем системную настройку — тот же режим заморозки */
+}
+if (STATIC) {
+  document.body.classList.add('static');
+  var badge = document.getElementById('staticBadge');
+  if (badge) badge.classList.remove('hidden');
+}
+
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+/* ===== Переключатель демо-режимов (чипы) ================================ */
+var chips = document.querySelectorAll('.chip');
+for (var ci = 0; ci < chips.length; ci++) {
+  chips[ci].addEventListener('click', function () {
+    document.body.dataset.view = this.dataset.view;
+    for (var j = 0; j < chips.length; j++) chips[j].classList.toggle('on', chips[j] === this);
+  });
+}
+
+/* ===== 01 · День/ночь =================================================== */
+var PH = {
+  morning: { name: 'утро',   bg: '#0b1324', accent: '#fbbf24', accent2: '#f59e0b' },
+  day:     { name: 'день',   bg: '#0a1a33', accent: '#38bdf8', accent2: '#7dd3fc' },
+  evening: { name: 'вечер',  bg: '#140a24', accent: '#c084fc', accent2: '#fb7185' },
+  night:   { name: 'ночь',   bg: '#030712', accent: '#2dd4bf', accent2: '#5eead4' }
+};
+/* Границы фаз подобраны так, что 20:41 = ночь (как в примере Дмитрия) */
+function phaseForHour(h) {
+  if (h >= 5 && h < 10) return 'morning';
+  if (h >= 10 && h < 17) return 'day';
+  if (h >= 17 && h < 20) return 'evening';
+  return 'night';
+}
+var dnPanel = document.getElementById('dnPanel');
+var hudTime = document.getElementById('hudTime');
+var hudPhase = document.getElementById('hudPhase');
+var hudAcc = document.getElementById('hudAcc');
+var dnCards = document.querySelectorAll('#dnCards .dn-card[data-ph]');
+var dnOverride = null;
+var dnCur = null;
+var dnTimeStr = '';
+
+function applyPhase(key) {
+  var ph = PH[key];
+  dnPanel.style.setProperty('--pn-bg', ph.bg);
+  dnPanel.style.setProperty('--pn-accent', ph.accent);
+  dnPanel.style.setProperty('--pn-accent2', ph.accent2);
+  dnPanel.dataset.phase = key;
+  hudPhase.textContent = ph.name;
+  hudAcc.textContent = ph.accent;
+  for (var i = 0; i < dnCards.length; i++) {
+    dnCards[i].classList.toggle('on', dnCards[i].dataset.ph === key);
+  }
+}
+function tickDayNight(now) {
+  var d = new Date(now);
+  var key = dnOverride || phaseForHour(d.getHours());
+  if (key !== dnCur) { dnCur = key; applyPhase(key); }
+  var hhmm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  if (hhmm !== dnTimeStr) { dnTimeStr = hhmm; hudTime.textContent = hhmm; }
+}
+for (var dc = 0; dc < dnCards.length; dc++) {
+  dnCards[dc].addEventListener('click', function () {
+    dnOverride = this.dataset.ph;
+    tickDayNight(Date.now());
+  });
+}
+document.getElementById('dnAuto').addEventListener('click', function () {
+  dnOverride = null;
+  tickDayNight(Date.now());
+});
+/* Звёзды: 14 точек, видны ночью/вечером */
+(function () {
+  var box = document.getElementById('stars');
+  var pts = [[4,18],[11,52],[19,9],[26,38],[33,66],[41,22],[48,55],[57,14],[63,44],[71,70],[78,30],[86,12],[90,52],[96,35]];
+  for (var i = 0; i < pts.length; i++) {
+    var s = document.createElement('i');
+    s.style.left = pts[i][0] + '%';
+    s.style.top = pts[i][1] + '%';
+    box.appendChild(s);
+  }
+})();
+
+/* ===== 02 · Присутствие: острова · светлячки · дуги =====================
+   В проде статус/позиции приходят из /api/agents/ops (поллинг уже есть);
+   здесь — захардкоженный снапшот на 22.11. */
+var ISLANDS = [
+  { id: 'nemo',   name: 'Немо',      role: 'гавань',         x: 40,  y: 64,  st: 'sea'  },
+  { id: 'gefest', name: 'Гефест',    role: 'AI-песочница',   x: 330, y: 40,  st: 'dock' },
+  { id: 'leo',    name: 'Леонардо',  role: 'мастерская',     x: 610, y: 52,  st: 'dock' },
+  { id: 'watson', name: 'Ватсон',    role: 'библиотека',     x: 150, y: 180, st: 'dock' },
+  { id: 'pag',    name: 'Паганель',  role: 'архив знаний',   x: 430, y: 172, st: 'dock' },
+  { id: 'ostap',  name: 'Остап',     role: 'торг. квартал',  x: 665, y: 184, st: 'dock' },
+  { id: 'mag',    name: 'Магеллан',  role: 'навигатор',      x: 40,  y: 308, st: 'sea'  },
+  { id: 'cyrus',  name: 'Сайрус',    role: 'верфь',          x: 250, y: 336, st: 'dock' },
+  { id: 'mael',   name: 'Maelstorm', role: 'воронка',        x: 430, y: 318, st: 'sea'  },
+  { id: 'sinbad', name: 'Синдбад',   role: 'трассы',         x: 685, y: 336, st: 'sea'  }
+];
+var IW = 120, IH = 46;
+function centerOf(isl) { return [isl.x + IW / 2, isl.y + IH / 2]; }
+
+var ROUTES = [
+  { a: 'mag',    b: 'sinbad', c: [420, 430], color: '#38bdf8', dur: 16, pk: 2 },
+  { a: 'nemo',   b: 'mag',    c: [18, 210],  color: '#2dd4bf', dur: 10, pk: 1 },
+  { a: 'gefest', b: 'leo',    c: [530, 16],  color: '#fbbf24', dur: 8,  pk: 1 },
+  { a: 'watson', b: 'pag',    c: [350, 148], color: '#c084fc', dur: 7,  pk: 1 },
+  { a: 'ostap',  b: 'pag',    c: [610, 138], color: '#34d399', dur: 9,  pk: 1 },
+  { a: 'cyrus',  b: 'mag',    c: [205, 402], color: '#f59e0b', dur: 9,  pk: 1 },
+  { a: 'mael',   b: 'nemo',   c: [300, 232], color: '#fb7185', dur: 13, pk: 1 }
+];
+var NS = 'http://www.w3.org/2000/svg';
+var svg = document.getElementById('mapSvg');
+var gArcs = document.createElementNS(NS, 'g');
+var gPackets = document.createElementNS(NS, 'g');
+var gIslands = document.createElementNS(NS, 'g');
+svg.appendChild(gArcs); svg.appendChild(gPackets); svg.appendChild(gIslands);
+
+var byId = {};
+for (var ii = 0; ii < ISLANDS.length; ii++) byId[ISLANDS[ii].id] = ISLANDS[ii];
+
+function qpoint(r, t) {
+  var u = 1 - t;
+  var A = centerOf(byId[r.a]), B = centerOf(byId[r.b]), C = r.c;
+  return [
+    u * u * A[0] + 2 * u * t * C[0] + t * t * B[0],
+    u * u * A[1] + 2 * u * t * C[1] + t * t * B[1]
+  ];
+}
+/* Дуги-трассы */
+for (var ri = 0; ri < ROUTES.length; ri++) {
+  var r = ROUTES[ri];
+  var A = centerOf(byId[r.a]), B = centerOf(byId[r.b]);
+  var path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', 'M ' + A[0] + ' ' + A[1] + ' Q ' + r.c[0] + ' ' + r.c[1] + ' ' + B[0] + ' ' + B[1]);
+  path.setAttribute('class', 'arc');
+  path.setAttribute('stroke', r.color);
+  gArcs.appendChild(path);
+}
+/* Острова + светлячки резидентов */
+for (var gi = 0; gi < ISLANDS.length; gi++) {
+  var isl = ISLANDS[gi];
+  var g = document.createElementNS(NS, 'g');
+  g.setAttribute('class', 'island');
+  var rect = document.createElementNS(NS, 'rect');
+  rect.setAttribute('x', isl.x); rect.setAttribute('y', isl.y);
+  rect.setAttribute('width', IW); rect.setAttribute('height', IH);
+  rect.setAttribute('rx', 8);
+  rect.setAttribute('class', 'island-rect');
+  g.appendChild(rect);
+  var nm = document.createElementNS(NS, 'text');
+  nm.setAttribute('x', isl.x + 12); nm.setAttribute('y', isl.y + 18);
+  nm.setAttribute('class', 'island-name');
+  nm.textContent = isl.name;
+  g.appendChild(nm);
+  var role = document.createElementNS(NS, 'text');
+  role.setAttribute('x', isl.x + 12); role.setAttribute('y', isl.y + 29);
+  role.setAttribute('class', 'island-role');
+  role.textContent = isl.role;
+  g.appendChild(role);
+  var stc = document.createElementNS(NS, 'circle');
+  stc.setAttribute('cx', isl.x + 14); stc.setAttribute('cy', isl.y + 37); stc.setAttribute('r', 3.2);
+  stc.setAttribute('class', isl.st === 'sea' ? 'st-sea' : 'st-dock');
+  g.appendChild(stc);
+  var stt = document.createElementNS(NS, 'text');
+  stt.setAttribute('x', isl.x + 22); stt.setAttribute('y', isl.y + 40);
+  stt.setAttribute('class', 'island-st');
+  stt.setAttribute('fill', isl.st === 'sea' ? '#fbbf24' : '#2dd4bf');
+  stt.textContent = isl.st === 'sea' ? 'в море' : 'на причале';
+  g.appendChild(stt);
+  /* светлячок резидента — правый верхний угол острова */
+  var fx = isl.x + IW - 13, fy = isl.y + 11;
+  var halo = document.createElementNS(NS, 'circle');
+  halo.setAttribute('cx', fx); halo.setAttribute('cy', fy); halo.setAttribute('r', 7);
+  halo.setAttribute('class', isl.st === 'sea' ? 'ff-halo' : 'ff-halo off');
+  if (isl.st !== 'sea') halo.setAttribute('style', 'display:none');
+  g.appendChild(halo);
+  var ff = document.createElementNS(NS, 'circle');
+  ff.setAttribute('cx', fx); ff.setAttribute('cy', fy); ff.setAttribute('r', 3.6);
+  ff.setAttribute('class', isl.st === 'sea' ? 'ff-live' : 'ff-calm');
+  g.appendChild(ff);
+  gIslands.appendChild(g);
+}
+/* Пакеты на дугах: главный + 2 «хвостовых» огонька позади по кривой */
+var packets = [];
+var pkIndex = 0;
+for (var pr = 0; pr < ROUTES.length; pr++) {
+  for (var k = 0; k < ROUTES[pr].pk; k++) {
+    var mk = function (ri2, off) {
+      var circles = [];
+      for (var ci2 = 0; ci2 < 3; ci2++) {
+        var c = document.createElementNS(NS, 'circle');
+        c.setAttribute('r', ci2 === 0 ? 3 : 2.4 - ci2 * 0.4);
+        c.setAttribute('fill', ROUTES[ri2].color);
+        c.setAttribute('opacity', ci2 === 0 ? 0.95 : (ci2 === 1 ? 0.45 : 0.2));
+        gPackets.appendChild(c);
+        circles.push(c);
+      }
+      packets.push({ ri: ri2, off: off, cs: circles, idx: pkIndex++ });
+    };
+    mk(pr, k * 0.5 + 0.08);
+  }
+}
+/* Детерминированные позиции пакетов для static-кадра (снимок «в пути») */
+var PK_STATIC_T = [0.12, 0.55, 0.30, 0.72, 0.45, 0.85, 0.22, 0.62, 0.38, 0.75, 0.50, 0.18];
+function tickPackets(now) {
+  var s = now / 1000;
+  for (var i = 0; i < packets.length; i++) {
+    var p = packets[i];
+    var r = ROUTES[p.ri];
+    var t = STATIC ? PK_STATIC_T[p.idx % PK_STATIC_T.length]
+                   : (s / r.dur + p.off) % 1;
+    if (t < 0) t += 1;
+    for (var j = 0; j < 3; j++) {
+      var tt = (t - j * 0.05 + 1) % 1;
+      var pt = qpoint(r, tt);
+      p.cs[j].setAttribute('cx', pt[0].toFixed(1));
+      p.cs[j].setAttribute('cy', pt[1].toFixed(1));
+    }
+  }
+}
+
+/* ===== 03 · Джус событий ================================================ */
+var EVENTS = [
+  { t: 'hunt',   txt: 'Хантер: 157 вакансий · 19 с вилкой' },
+  { t: 'kev',    txt: 'KEV+2 за сутки' },
+  { t: 'round',  txt: 'Раунд #3 готов' },
+  { t: 'ship',   txt: 'Вестник вышел в море' },
+  { t: 'offer',  txt: 'Оффер принят · $12.4k' },
+  { t: 'scrape', txt: 'Скрапер: пачка 40 джинсов' },
+  { t: 'storm',  txt: 'Maelstorm: шторм стих' }
+];
+var feed = document.getElementById('feed');
+var evCountEl = document.getElementById('evCount');
+var evCount = 0;
+var evRot = 0;
+
+function pushEvent(ev, fresh, minutesAgo) {
+  var d = new Date(Date.now() - (minutesAgo || 0) * 60000);
+  var li = document.createElement('li');
+  li.className = 'ev' + (fresh ? ' ev-in' : '');
+  li.innerHTML = '<span class="ev-dot t-' + ev.t + '"></span>'
+    + '<span class="ev-time">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span>'
+    + '<span class="ev-txt">' + ev.txt + '</span>';
+  feed.insertBefore(li, feed.firstChild);
+  while (feed.children.length > 7) {
+    var last = feed.lastElementChild;
+    if (STATIC) { feed.removeChild(last); }
+    else { last.classList.add('ev-out'); setTimeout(function () { if (last.parentNode) last.parentNode.removeChild(last); }, 320); break; }
+  }
+  if (fresh) { evCount++; evCountEl.textContent = pad(evCount); }
+}
+/* Начальная лента: 6 строк, «возраст» 28→3 мин. Вставка идёт наверх
+   (insertBefore), поэтому итерируем от старых к новым: свежайшее — сверху. */
+var INITIAL_EVENTS = [5, 4, 3, 2, 1, 0];
+for (var ie = 0; ie < INITIAL_EVENTS.length; ie++) {
+  pushEvent(EVENTS[INITIAL_EVENTS[ie]], false, 28 - ie * 5);
+}
+evCount = INITIAL_EVENTS.length;
+evCountEl.textContent = pad(evCount);
+if (!STATIC) {
+  setInterval(function () {
+    pushEvent(EVENTS[evRot++ % EVENTS.length], true, 0);
+  }, 6500);
+}
+
+/* ===== Главная петля: одна, состояние = f(Date.now()) =================== */
+function frame() {
+  var now = Date.now();
+  tickDayNight(now);
+  tickPackets(now);
+  if (!STATIC) requestAnimationFrame(frame); /* static: ровно один кадр */
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
