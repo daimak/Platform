@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ru" data-skin="f2033">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Парсеры и автоматизация под ключ — 24–48 часов</title>
+<meta name="description" content="Скраперы, мониторинг цен, Telegram-боты и DevOps-автоматизация под ключ. Демо до оплаты, фиксированная смета.">
+<style>
+/* ============ БАЗОВАЯ СТРУКТУРА (общая для всех скинов) ============ */
+*{margin:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{min-height:100vh;transition:background .3s,color .3s}
+.wrap{margin:0 auto;padding:0 24px;position:relative}
+img{border:none}
+a{color:inherit}
+section{margin-top:56px}
+footer{padding-top:22px;margin-top:56px}
+header{padding-top:72px}
+h1{margin-top:20px}
+.sub{margin-top:16px}
+.cta-row{margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{text-decoration:none}
+.badges{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
+.demo-box{margin-top:20px}
+.steps{margin-top:18px}
+.contact{margin-top:20px}
+
+/* элементы, живущие только в одном скине */
+.only2006,.only2011,.only2016,.only2033{display:none}
+[data-skin="web2006"] .only2006{display:block}
+[data-skin="web2011"] .only2011{display:block}
+[data-skin="flat2016"] .only2016{display:block}
+[data-skin="f2033"] .only2033{display:block}
+
+/* ============ ПЕРЕКЛЮЧАТЕЛЬ СТИЛЕЙ ============ */
+.switcher{position:fixed;top:14px;right:16px;z-index:60;display:flex;gap:4px;align-items:center;padding:5px 8px;border-radius:12px;background:rgba(12,16,24,.72);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px)}
+.switcher .sw-label{font-size:11px;color:#93a0b4;margin-right:4px;letter-spacing:.06em}
+.switcher button{cursor:pointer;padding:6px 11px;font-size:12.5px;border-radius:8px;border:1px solid transparent;background:transparent;color:#c9d3e0;transition:all .15s}
+.switcher button:hover{color:#fff;border-color:rgba(255,255,255,.25)}
+.switcher button.active{background:#38bdf8;color:#04121f;font-weight:700}
+
+/* ============ СКИН 2006 — РУНЕТ НУЛЕНЫХ ============ */
+[data-skin="web2006"]{--mq:#ffffcc}
+[data-skin="web2006"] body{background:#e8e6df;font:12px/1.55 Verdana,Geneva,Arial,sans-serif;color:#26241f}
+[data-skin="web2006"] .wrap{max-width:780px;background:#fff;border:1px solid #a5a29a;border-top:none;padding:0 14px 18px;box-shadow:2px 2px 0 rgba(0,0,0,.08)}
+[data-skin="web2006"] .switcher{background:#d4d0c8;border:2px outset #f2f0ec;border-radius:0;font:11px Verdana;padding:3px 6px}
+[data-skin="web2006"] .switcher .sw-label{color:#555;font-family:Verdana}
+[data-skin="web2006"] .switcher button{border:2px outset #f2f0ec;background:#d4d0c8;color:#000;font:10px Verdana;border-radius:0;padding:2px 8px}
+[data-skin="web2006"] .switcher button.active{border-style:inset;background:#b9b5ac;color:#000;font-weight:bold}
+[data-skin="web2006"] .marquee{overflow:hidden;white-space:nowrap;background:var(--mq);border-bottom:1px solid #b5b2a8;border-top:1px solid #b5b2a8;padding:5px 0;font:bold 12px Arial;color:#7a0b0b}
+[data-skin="web2006"] .mq-inner{display:inline-block;padding-left:100%;animation:mq 16s linear infinite}
+[data-skin="web2006"] header{background:linear-gradient(#5b8ac4,#1e4a7a);margin:0 -14px;padding:22px 18px 18px;color:#fff;border-bottom:3px double #12335c}
+[data-skin="web2006"] .kicker{display:none}
+[data-skin="web2006"] h1{font:bold 24px/1.2 Arial,sans-serif;color:#fff;text-shadow:1px 1px 0 #0d2c50;letter-spacing:0}
+[data-skin="web2006"] h1 em{color:#ffd76e;font-style:normal}
+[data-skin="web2006"] .sub{color:#dbe6f3;font-size:11.5px;margin-top:10px;max-width:none}
+[data-skin="web2006"] .cta-row{margin-top:14px}
+[data-skin="web2006"] .btn{display:inline-block;background:#d4d0c8;border:2px outset #f2f0ec;border-radius:0;color:#000;font:bold 11px Verdana;padding:5px 14px;text-decoration:none;box-shadow:none;text-transform:none;letter-spacing:0;transition:none}
+[data-skin="web2006"] .btn:active{border-style:inset}
+[data-skin="web2006"] .btn-primary{background:#ffd76e;border-color:#fff3c4;color:#4a2c00}
+[data-skin="web2006"] .badges{display:none}
+[data-skin="web2006"] .blink{display:inline;color:#ffdd55;font:bold 11px Verdana;animation:blink 1.1s steps(1) infinite;margin-left:10px}
+[data-skin="web2006"] h2{font:bold 17px Arial;color:#1c4173;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:12px;text-transform:none;letter-spacing:0}
+[data-skin="web2006"] .h-sub{display:none}
+[data-skin="web2006"] .grid{display:block}
+[data-skin="web2006"] .card{background:#f7f6f2;border:1px solid #9c998f;border-radius:0;box-shadow:none;padding:10px 12px;margin-bottom:10px;transition:none}
+[data-skin="web2006"] .card:hover{transform:none;box-shadow:none;border-color:#6f6c62}
+[data-skin="web2006"] .card .ico{display:none}
+[data-skin="web2006"] .card h3{font:bold 13px Verdana;color:#1c4173;display:inline}
+[data-skin="web2006"] .card p{display:inline;font-size:11.5px;color:#444}
+[data-skin="web2006"] .price{display:inline;margin:0;color:#7a0b0b;font:bold 11px Verdana}
+[data-skin="web2006"] .demo-box{border:1px solid #9c998f;border-radius:0;background:#fff;box-shadow:none}
+[data-skin="web2006"] .demo-head{background:#dce6f4;border-bottom:1px solid #9c998f;padding:6px 10px}
+[data-skin="web2006"] .demo-head b{font:bold 12px Verdana;color:#1c4173}
+[data-skin="web2006"] .demo-head span{display:none}
+[data-skin="web2006"] .dot{display:none}
+[data-skin="web2006"] table{font:11px Verdana}
+[data-skin="web2006"] th{background:#eef1e6;border:1px solid #9c998f;color:#333;font:bold 11px Verdana;text-transform:none;letter-spacing:0;padding:6px 8px}
+[data-skin="web2006"] td{border:1px solid #c4c1b8;padding:6px 8px;color:#26241f}
+[data-skin="web2006"] tbody tr:hover{background:#ffffdd}
+[data-skin="web2006"] td a{color:#0000cc;text-decoration:underline;font-size:11px}
+[data-skin="web2006"] .steps .step{border-bottom:1px dotted #999}
+[data-skin="web2006"] .step::before{background:#d4d0c8;border:1px solid #8b887e;border-radius:0;color:#000;box-shadow:none;font:bold 11px Verdana;width:24px;height:24px;flex-basis:24px}
+[data-skin="web2006"] .step b{font:bold 12px Verdana}
+[data-skin="web2006"] .step span{font-size:11.5px;color:#444}
+[data-skin="web2006"] .contact{background:#f0ead6;border:1px solid #b5a97f;border-radius:0;box-shadow:none;padding:14px}
+[data-skin="web2006"] .contact::before{display:none}
+[data-skin="web2006"] .contact b{font:bold 14px Verdana;color:#5a4a1e}
+[data-skin="web2006"] .contact .row{margin-top:10px}
+[data-skin="web2006"] .contact code{background:#fff;border:1px solid #b5a97f;border-radius:0;font:11px "Courier New",monospace;color:#000;padding:4px 8px}
+[data-skin="web2006"] .note{font-size:10.5px;color:#666}
+[data-skin="web2006"] footer{font:10px Verdana;color:#77746c;border-top:1px solid #a5a29a;text-align:center}
+[data-skin="web2006"] .counter span{display:inline-block;background:#000;color:#7dff7d;font:bold 11px "Courier New",monospace;padding:1px 3px;margin:0 1px;border:1px solid #444}
+[data-skin="web2006"] footer hr{border:none;border-top:1px solid #a5a29a;margin:8px 0}
+
+/* ============ СКИН 2011 — WEB 2.0 ГЛЯНЕЦ ============ */
+[data-skin="web2011"] body{background:linear-gradient(#dfe9f4,#f7fafd 420px,#eef3f9);font:14px/1.65 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#3a4454}
+[data-skin="web2011"] .wrap{max-width:960px}
+[data-skin="web2011"] .switcher{background:linear-gradient(#fdfdfd,#e2e2e2);border:1px solid #b9b9b9;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.2),inset 0 1px 0 #fff}
+[data-skin="web2011"] .switcher .sw-label{color:#8b95a5;text-shadow:0 1px 0 #fff}
+[data-skin="web2011"] .switcher button{background:transparent;color:#5b6b80;border-radius:10px;text-shadow:0 1px 0 #fff;font-weight:600}
+[data-skin="web2011"] .switcher button.active{background:linear-gradient(#6fa8dc,#3a7bc8);color:#fff;border-color:#2c5f9e;text-shadow:0 1px 1px rgba(0,0,0,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+[data-skin="web2011"] header{background:linear-gradient(#5292d6,#2f66ae);margin:14px -36px 0;padding:30px 40px 26px;border-radius:0 0 16px 16px;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4);position:relative;overflow:hidden}
+[data-skin="web2011"] header::before{content:"";position:absolute;top:0;left:0;right:0;height:52%;background:linear-gradient(rgba(255,255,255,.32),rgba(255,255,255,0));pointer-events:none}
+[data-skin="web2011"] .kicker{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:20px;color:#eaf3fc;font-size:11.5px;padding:5px 14px;backdrop-filter:none}
+[data-skin="web2011"] .kicker::before{display:none}
+[data-skin="web2011"] h1{font-size:34px;font-weight:bold;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.35);letter-spacing:-.01em;margin-top:14px}
+[data-skin="web2011"] h1 em{color:#ffe27a;font-style:normal;text-shadow:0 2px 3px rgba(0,0,0,.3)}
+[data-skin="web2011"] .sub{color:#dce9f7;font-size:16px}
+[data-skin="web2011"] .btn{border-radius:16px;padding:11px 22px;font-size:14.5px;font-weight:bold;position:relative;overflow:hidden;border:1px solid #b5b5b5;background:linear-gradient(#fdfdfd,#dcdcdc);color:#444;text-shadow:0 1px 0 #fff;box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(0,0,0,.18)}
+[data-skin="web2011"] .btn::after{content:"";position:absolute;top:0;bottom:0;left:-80%;width:50%;background:linear-gradient(115deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-18deg);transition:left .5s ease}
+[data-skin="web2011"] .btn:hover::after{left:130%}
+[data-skin="web2011"] .btn:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 #fff,0 4px 8px rgba(0,0,0,.2)}
+[data-skin="web2011"] .btn-primary{background:linear-gradient(#7db9e8,#3a7bc8);color:#fff;border-color:#2c5f9e;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+[data-skin="web2011"] .btn-primary::after{background:linear-gradient(115deg,transparent,rgba(255,255,255,.45),transparent)}
+[data-skin="web2011"] .badge{background:linear-gradient(#fefefe,#e6e9ee);border:1px solid #c4cbd6;border-radius:20px;color:#5b6b80;text-shadow:0 1px 0 #fff;font-size:12.5px;padding:6px 15px;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+[data-skin="web2011"] .badge b{color:#2f66ae}
+[data-skin="web2011"] h2{font-size:23px;color:#2f66ae;text-shadow:0 1px 0 #fff;font-weight:bold}
+[data-skin="web2011"] h2::after{content:"";display:block;width:64px;height:4px;margin-top:6px;border-radius:2px;background:linear-gradient(90deg,#6fa8dc,#b8d4ee)}
+[data-skin="web2011"] .h-sub{color:#8b95a5;font-size:14px}
+[data-skin="web2011"] .card{background:#fff;border:1px solid #ccd5e1;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.13),inset 0 1px 0 #fff;padding:20px;transition:all .2s}
+[data-skin="web2011"] .card:hover{transform:translateY(-3px);box-shadow:0 5px 14px rgba(0,0,0,.18),inset 0 1px 0 #fff;border-color:#a9b8cc}
+[data-skin="web2011"] .card h3{color:#2f66ae;font-size:16px}
+[data-skin="web2011"] .card p{color:#7c8698;font-size:13.5px}
+[data-skin="web2011"] .price{color:#e0762a;font-weight:bold;font-size:14px;text-shadow:0 1px 0 #fff}
+[data-skin="web2011"] .demo-box{background:#fff;border:1px solid #ccd5e1;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.13);overflow:hidden}
+[data-skin="web2011"] .demo-head{background:linear-gradient(#eef3fa,#dbe6f2);border-bottom:1px solid #ccd5e1;padding:10px 16px}
+[data-skin="web2011"] .demo-head b{color:#2f66ae;font-size:13.5px;text-shadow:0 1px 0 #fff}
+[data-skin="web2011"] .demo-head span{color:#8b95a5;font-size:11.5px}
+[data-skin="web2011"] th{background:#f4f7fb;color:#7c8698;font-size:11.5px;text-transform:uppercase;padding:9px 14px;border-bottom:1px solid #ccd5e1}
+[data-skin="web2011"] td{padding:10px 14px;border-bottom:1px solid #e6ecf3;color:#3a4454}
+[data-skin="web2011"] tbody tr:hover{background:#f0f6fd}
+[data-skin="web2011"] td a{color:#3a7bc8;font-size:12px}
+[data-skin="web2011"] .step::before{background:linear-gradient(#7db9e8,#3a7bc8);border-radius:50%;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 2px rgba(0,0,0,.25);text-shadow:0 1px 1px rgba(0,0,0,.3);border:none}
+[data-skin="web2011"] .step b{color:#2f66ae}
+[data-skin="web2011"] .step span{color:#7c8698}
+[data-skin="web2011"] .contact{background:linear-gradient(#fffdf2,#fff4c9);border:1px solid #e6d388;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.12),inset 0 1px 0 #fff;padding:24px}
+[data-skin="web2011"] .contact::before{display:none}
+[data-skin="web2011"] .contact b{color:#8a6d1a;font-size:18px;text-shadow:0 1px 0 #fff}
+[data-skin="web2011"] .contact code{background:linear-gradient(#fff,#f3ecd2);border:1px solid #e0d193;border-radius:10px;color:#5a4a1e;text-shadow:0 1px 0 #fff;padding:8px 14px;font-size:13.5px}
+[data-skin="web2011"] .note{color:#a09264}
+[data-skin="web2011"] footer{color:#8b95a5;text-shadow:0 1px 0 #fff;border-color:#d3dce7}
+
+/* ============ СКИН 2016 — MATERIAL FLAT ============ */
+[data-skin="flat2016"] body{background:#fafafa;font:15px/1.65 "Segoe UI",Roboto,"Open Sans",Arial,sans-serif;color:#212121}
+[data-skin="flat2016"] .wrap{max-width:1140px}
+[data-skin="flat2016"] .switcher{background:#fff;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.26)}
+[data-skin="flat2016"] .switcher .sw-label{color:#9e9e9e;text-transform:uppercase;font-size:10px;letter-spacing:.08em}
+[data-skin="flat2016"] .switcher button{border-radius:3px;color:#757575;font-weight:500;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+[data-skin="flat2016"] .switcher button.active{background:#3f51b5;color:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3)}
+[data-skin="flat2016"] header{background:#3f51b5;color:#fff;margin:0 -28px;padding:52px 40px 46px;box-shadow:0 2px 5px rgba(0,0,0,.26)}
+[data-skin="flat2016"] .kicker{display:inline-block;color:#c5cae9;font-size:12px;letter-spacing:.14em;text-transform:uppercase;border:none;background:none;padding:0}
+[data-skin="flat2016"] .kicker::before{display:none}
+[data-skin="flat2016"] h1{font-weight:400;font-size:clamp(30px,5vw,44px);letter-spacing:-.01em;margin-top:12px;color:#fff}
+[data-skin="flat2016"] h1 em{color:#ffd740;font-style:normal}
+[data-skin="flat2016"] .sub{color:rgba(255,255,255,.85);font-size:17px;font-weight:300}
+[data-skin="flat2016"] .btn{border-radius:3px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;padding:12px 26px;position:relative;overflow:hidden;transition:box-shadow .2s,transform .1s}
+[data-skin="flat2016"] .btn:hover{box-shadow:0 5px 12px rgba(0,0,0,.3)}
+[data-skin="flat2016"] .btn:active{transform:translateY(1px);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+[data-skin="flat2016"] .btn-primary{background:#ff4081;color:#fff;box-shadow:0 2px 5px rgba(0,0,0,.26)}
+[data-skin="flat2016"] .btn-ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);box-shadow:none}
+[data-skin="flat2016"] .btn .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:rip .65s ease-out forwards;pointer-events:none}
+[data-skin="flat2016"] .badge{background:rgba(255,255,255,.12);border:none;border-radius:3px;color:#c5cae9;font-size:12.5px;padding:7px 14px}
+[data-skin="flat2016"] .badge b{color:#ffd740}
+[data-skin="flat2016"] h2{font-size:24px;font-weight:500;color:#212121}
+[data-skin="flat2016"] .h-sub{color:#9e9e9e;font-size:14.5px}
+[data-skin="flat2016"] .card{background:#fff;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.24);border:none;padding:22px;transition:box-shadow .25s}
+[data-skin="flat2016"] .card:hover{box-shadow:0 4px 10px rgba(0,0,0,.3);transform:none}
+[data-skin="flat2016"] .card h3{font-size:16.5px;font-weight:500;color:#3f51b5}
+[data-skin="flat2016"] .card p{color:#757575;font-size:14px}
+[data-skin="flat2016"] .price{color:#ff4081;font-weight:600;font-size:14px}
+[data-skin="flat2016"] .demo-box{background:#fff;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.24);overflow:hidden}
+[data-skin="flat2016"] .demo-head{padding:12px 18px;border-bottom:1px solid #e0e0e0}
+[data-skin="flat2016"] .demo-head b{color:#3f51b5;font-size:14px;font-weight:500}
+[data-skin="flat2016"] .demo-head span{color:#9e9e9e;font-size:12px}
+[data-skin="flat2016"] th{color:#9e9e9e;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;padding:10px 16px;border-bottom:1px solid #e0e0e0}
+[data-skin="flat2016"] td{padding:11px 16px;border-bottom:1px solid #eee;color:#424242}
+[data-skin="flat2016"] tbody tr:hover{background:#f5f5f5}
+[data-skin="flat2016"] td a{color:#3f51b5;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+[data-skin="flat2016"] .step::before{background:#3f51b5;border-radius:50%;color:#fff;border:none;box-shadow:0 2px 4px rgba(0,0,0,.26)}
+[data-skin="flat2016"] .step b{font-weight:600}
+[data-skin="flat2016"] .step span{color:#757575}
+[data-skin="flat2016"] .contact{background:#fff;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.24);border-top:4px solid #ff4081;padding:26px}
+[data-skin="flat2016"] .contact::before{display:none}
+[data-skin="flat2016"] .contact b{font-weight:500;color:#212121;font-size:19px}
+[data-skin="flat2016"] .contact code{background:#f5f5f5;border:none;border-radius:3px;color:#3f51b5;padding:9px 16px;font-size:14px;font-weight:500}
+[data-skin="flat2016"] .note{color:#9e9e9e}
+[data-skin="flat2016"] footer{color:#9e9e9e;border-color:#e0e0e0}
+[data-skin="flat2016"] .reveal{opacity:0;transform:translateY(22px);transition:opacity .55s ease,transform .55s ease}
+[data-skin="flat2016"] .reveal.in{opacity:1;transform:none}
+
+/* ============ СКИН 2033 — ЖИВОЙ ТЕРМИНАЛ ДАННЫХ ============ */
+[data-skin="f2033"] body{background:#04060a;color:#c8d6cf;font:14.5px/1.7 "JetBrains Mono","Fira Code",Consolas,"Courier New",monospace;overflow-x:hidden}
+[data-skin="f2033"] body::before{content:"";position:fixed;inset:0;z-index:44;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.20) 0 1px,transparent 1px 3px)}
+[data-skin="f2033"] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(0,255,157,.06) 1px,transparent 1px) 0 0/100% 34px,linear-gradient(90deg,rgba(0,255,157,.045) 1px,transparent 1px) 0 0/34px 100%;animation:gridmove 7s linear infinite}
+[data-skin="f2033"] .wrap{max-width:1060px}
+[data-skin="f2033"] .switcher{background:rgba(5,10,14,.85);border:1px solid rgba(0,255,157,.3);border-radius:0;font-family:inherit}
+[data-skin="f2033"] .switcher .sw-label{color:#4e7a66;font-size:11px}
+[data-skin="f2033"] .switcher button{background:transparent;color:#7ee7bd;border-radius:0;font-family:inherit;font-size:12px;padding:5px 10px}
+[data-skin="f2033"] .switcher button:hover{border-color:rgba(0,255,157,.5);color:#00ff9d}
+[data-skin="f2033"] .switcher button.active{background:#00ff9d;color:#04120c;border-color:#00ff9d;font-weight:700;text-shadow:none}
+[data-skin="f2033"] .ticker{overflow:hidden;white-space:nowrap;border-bottom:1px solid rgba(0,255,157,.25);border-top:1px solid rgba(0,255,157,.25);background:rgba(0,255,157,.05);padding:6px 0;font-size:12px;color:#5fae8f}
+[data-skin="f2033"] .mq-inner{display:inline-block;padding-left:100%;animation:mq 26s linear infinite}
+[data-skin="f2033"] .ticker b{color:#00ff9d;font-weight:400}
+[data-skin="f2033"] .sweep{position:fixed;left:0;right:0;height:90px;z-index:43;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(0,255,157,.06),transparent);animation:sweepY 7s linear infinite}
+[data-skin="f2033"] header{padding:78px 0 40px}
+[data-skin="f2033"] .term-prompt{color:#4e7a66;font-size:13px;margin-bottom:16px}
+[data-skin="f2033"] .term-prompt .typed{display:inline-block;overflow:hidden;white-space:nowrap;width:0;animation:typein 2.8s steps(34) .4s forwards;color:#00ff9d}
+[data-skin="f2033"] .cursor{display:inline-block;width:.65em;height:1.02em;background:#00ff9d;vertical-align:text-bottom;margin-left:2px;animation:blink 1.05s steps(2,start) infinite;box-shadow:0 0 12px rgba(0,255,157,.7)}
+[data-skin="f2033"] .kicker{display:inline-block;border:1px solid rgba(0,255,157,.35);background:rgba(0,255,157,.06);color:#00ff9d;border-radius:0;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;padding:6px 14px}
+[data-skin="f2033"] .kicker::before{content:"";width:6px;height:6px;border-radius:0;background:#00ff9d;box-shadow:0 0 8px #00ff9d;margin-right:8px;display:inline-block}
+[data-skin="f2033"] h1{font-size:clamp(28px,5vw,44px);line-height:1.18;font-weight:700;color:#e6fff4;margin-top:20px;text-shadow:0 0 28px rgba(0,255,157,.2)}
+[data-skin="f2033"] h1 em{color:#00ff9d;font-style:normal;text-shadow:0 0 22px rgba(0,255,157,.55)}
+[data-skin="f2033"] .sub{color:#6f8a7d;font-size:15.5px;max-width:640px}
+[data-skin="f2033"] .btn{background:transparent;border:1px solid #00ff9d;color:#00ff9d;border-radius:0;font-family:inherit;font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.14em;padding:13px 26px;position:relative;overflow:hidden;transition:color .2s,box-shadow .25s}
+[data-skin="f2033"] .btn::before{content:"";position:absolute;inset:0;background:rgba(0,255,157,.13);transform:scaleX(0);transform-origin:left;transition:transform .28s}
+[data-skin="f2033"] .btn:hover{box-shadow:0 0 22px rgba(0,255,157,.28)}
+[data-skin="f2033"] .btn:hover::before{transform:scaleX(1)}
+[data-skin="f2033"] .btn-primary{background:#00ff9d;color:#04120c;font-weight:700;text-shadow:none}
+[data-skin="f2033"] .btn-primary::before{background:rgba(255,255,255,.25)}
+[data-skin="f2033"] .btn .ripple{display:none}
+[data-skin="f2033"] .badge{background:transparent;border:1px dashed rgba(0,255,157,.4);border-radius:0;color:#7ee7bd;font-size:11.5px;padding:6px 13px;letter-spacing:.04em}
+[data-skin="f2033"] .badge b{color:#00ff9d;font-weight:400}
+[data-skin="f2033"] h2{font-size:20px;font-weight:700;color:#e6fff4;letter-spacing:.06em;text-transform:uppercase}
+[data-skin="f2033"] h2::before{content:"// ";color:#00ff9d}
+[data-skin="f2033"] .h-sub{color:#6f8a7d;font-size:13.5px}
+[data-skin="f2033"] .card{background:rgba(7,13,17,.85);border:1px solid rgba(0,255,157,.22);border-radius:0;padding:20px;position:relative;transition:border-color .2s,box-shadow .25s,transform .2s}
+[data-skin="f2033"] .card::before{content:"";position:absolute;top:-1px;left:-1px;width:12px;height:12px;border-top:1px solid #00ff9d;border-left:1px solid #00ff9d}
+[data-skin="f2033"] .card::after{content:"";position:absolute;bottom:-1px;right:-1px;width:12px;height:12px;border-bottom:1px solid #00ff9d;border-right:1px solid #00ff9d}
+[data-skin="f2033"] .card:hover{border-color:#00ff9d;box-shadow:0 0 26px rgba(0,255,157,.16),inset 0 0 20px rgba(0,255,157,.05);transform:translateY(-3px)}
+[data-skin="f2033"] .card .ico{display:none}
+[data-skin="f2033"] .card h3{color:#00ff9d;font-size:15px;font-weight:700}
+[data-skin="f2033"] .card h3::before{content:"[ ";color:#4e7a66}
+[data-skin="f2033"] .card h3::after{content:" ]";color:#4e7a66}
+[data-skin="f2033"] .card p{color:#6f8a7d;font-size:13px}
+[data-skin="f2033"] .price{color:#00ff9d;font-size:13px;font-weight:700;letter-spacing:.04em}
+[data-skin="f2033"] .demo-box{background:rgba(7,13,17,.9);border:1px solid rgba(0,255,157,.28);border-radius:0;box-shadow:0 0 34px rgba(0,255,157,.08)}
+[data-skin="f2033"] .demo-head{border-bottom:1px solid rgba(0,255,157,.22);padding:11px 16px;background:rgba(0,255,157,.04)}
+[data-skin="f2033"] .demo-head b{color:#00ff9d;font-size:13px;font-weight:400}
+[data-skin="f2033"] .demo-head span{color:#4e7a66;font-size:11.5px}
+[data-skin="f2033"] .dot{width:8px;height:8px;border-radius:50%;background:#00ff9d;box-shadow:0 0 10px #00ff9d;margin-right:8px;animation:pulse 1.6s ease-in-out infinite}
+[data-skin="f2033"] th{color:#4e7a66;font-size:11px;text-transform:uppercase;letter-spacing:.14em;padding:9px 14px;border-bottom:1px solid rgba(0,255,157,.25)}
+[data-skin="f2033"] td{padding:10px 14px;border-bottom:1px solid rgba(0,255,157,.08);color:#9db8ac;font-size:12.5px}
+[data-skin="f2033"] td b{color:#d7efe2;font-weight:400}
+[data-skin="f2033"] tbody tr:hover{background:rgba(0,255,157,.06)}
+[data-skin="f2033"] td a{color:#00ff9d;font-size:11.5px}
+[data-skin="f2033"] .step::before{background:transparent;border:1px solid #00ff9d;color:#00ff9d;border-radius:0;box-shadow:0 0 10px rgba(0,255,157,.3);font-weight:700}
+[data-skin="f2033"] .step b{color:#d7efe2}
+[data-skin="f2033"] .step span{color:#6f8a7d}
+[data-skin="f2033"] .contact{background:rgba(7,13,17,.92);border:1px solid #00ff9d;border-radius:0;box-shadow:0 0 34px rgba(0,255,157,.12);padding:26px}
+[data-skin="f2033"] .contact::before{display:none}
+[data-skin="f2033"] .contact b{color:#00ff9d;font-size:17px;letter-spacing:.1em;text-transform:uppercase}
+[data-skin="f2033"] .contact code{background:rgba(0,255,157,.07);border:1px solid rgba(0,255,157,.3);border-radius:0;color:#d7efe2;font-family:inherit;font-size:13px;padding:9px 14px}
+[data-skin="f2033"] .note{color:#4e7a66;font-size:12px}
+[data-skin="f2033"] footer{color:#3f5c50;border-color:rgba(0,255,157,.15);font-size:12px}
+[data-skin="f2033"] .reveal{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .5s ease}
+[data-skin="f2033"] .reveal.in{opacity:1;transform:none}
+
+/* ============ АНИМАЦИИ ============ */
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes rip{to{transform:scale(2.6);opacity:0}}
+@keyframes gridmove{to{background-position:0 34px,34px 0}}
+@keyframes sweepY{from{top:-90px}to{top:100%}}
+@keyframes typein{from{width:0}to{width:34ch}}
+@keyframes pulse{50%{opacity:.35}}
+[data-skin="web2011"] .reveal{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  [data-skin] .typed{width:34ch}
+  [data-skin] .reveal{opacity:1;transform:none}
+}
+html.no-anim *,html.no-anim *::before,html.no-anim *::after{animation:none!important;transition:none!important}
+html.no-anim [data-skin] .typed{width:34ch}
+</style>
+</head>
+<body>
+
+<div class="switcher" role="group" aria-label="Стиль сайта">
+  <span class="sw-label">стиль:</span>
+  <button data-skin="web2006">2006</button>
+  <button data-skin="web2011">2011</button>
+  <button data-skin="flat2016">2016</button>
+  <button data-skin="f2033">2033</button>
+</div>
+
+<div class="marquee only2006"><div class="mq-inner">★ ЛУЧШИЕ ПАРСЕРЫ РУНЕТА ★ ПОСТОЯННЫМ КЛИЕНТАМ — СКИДКИ ★ РАБОТАЕМ БЕЗ ПЕРЕДЫШКИ С 2006 ГОДА ★ ИЩЕМ ПАРТНЁРОВ В ОБМЕН ССЫЛКАМИ ★</div></div>
+
+<div class="ticker only2033"><div class="mq-inner">PARSED ▸ <b>olx.uz/list/q-автосервис</b> → rows=822 → OK ▸ HTTP 200 ▸ latency 0.42s ▸ <b>hh html-fallback</b> → 60 rows ▸ OK ▸ PRERENDERED_STATE cascade → 94.5% extraction ▸ <b>tg @freelance_orders</b> → new orders: 6 ▸ ALERT ▸ monitor loop 20min ▸ live ▸&nbsp;</div></div>
+<div class="sweep only2033"></div>
+
+<div class="wrap">
+
+<header>
+  <div class="term-prompt only2033"><span class="typed">$ ./parser --market=uz --mode=live</span><span class="cursor"></span></div>
+  <span class="kicker">Данные · Автоматизация · 24–48 часов</span><span class="blink only2006">НОВИНКА: демо до оплаты!</span>
+  <h1>Парсеры, скраперы и боты<br><em>под ключ за 24–48 часов</em></h1>
+  <p class="sub">Собираю данные с сайтов, маркетплейсов и досок объявлений в удобный вид: Excel, Google-таблицы, API, Telegram-бот. Только публичные источники. Демо — до оплаты.</p>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="#contact">Обсудить задачу →</a>
+    <a class="btn btn-ghost" href="#demo">Посмотреть живое демо</a>
+  </div>
+  <div class="badges">
+    <span class="badge">⚡ старт <b>в день заявки</b></span>
+    <span class="badge">🧾 <b>фиксированная смета</b> после 30-мин разбора</span>
+    <span class="badge">🛡 только публичные данные</span>
+    <span class="badge">🔁 неделя правок бесплатно</span>
+  </div>
+</header>
+
+<section class="reveal">
+  <h2>Что делаю</h2>
+  <p class="h-sub">Каждая услуга — с фиксированной ценой и сроком до начала работы.</p>
+  <div class="grid">
+    <div class="card"><div class="ico">📊</div>
+      <h3>Мониторинг цен и конкурентов</h3>
+      <p>Ежедневный сбор цен конкурентов с маркетплейсов и досок объявлений в таблицу. Динамика по дням, видно кто и сколько продаёт.</p>
+      <div class="price">от $50 · 1–2 дня</div>
+    </div>
+    <div class="card"><div class="ico">🔧</div>
+      <h3>Скрапер под ключ</h3>
+      <p>Сайт → структурированные данные (Excel/CSV/API/БД). Пагинация, категории, авторизация на публичных порталах, ретраи и прокси при необходимости.</p>
+      <div class="price">от $120 · 2–3 дня</div>
+    </div>
+    <div class="card"><div class="ico">🤖</div>
+      <h3>Боты и автоматизация</h3>
+      <p>Telegram-боты, автопостинг, уведомления о новых объявлениях, связки сервисов по API (CRM, таблицы, мессенджеры).</p>
+      <div class="price">от $80 · 1–3 дня</div>
+    </div>
+    <div class="card"><div class="ico">🖥</div>
+      <h3>DevOps-мелочи</h3>
+      <p>Серверы, Docker, бэкапы, перенос сайтов. Есть и абонентка: круглосуточный мониторинг вашего сайта — аптайм, бэкапы, алерты в Telegram.</p>
+      <div class="price">от $40 · разово &nbsp;|&nbsp; мониторинг 24/7 — от $30/мес</div>
+    </div>
+  </div>
+</section>
+
+<section id="demo" class="reveal">
+  <h2>Живое демо: сбор данных с OLX</h2>
+  <p class="h-sub">Реальный вывод парсера — не макет. Такой же конвейер делается под ваш сайт/нишу за 1–2 дня.</p>
+  <div class="demo-box">
+    <div class="demo-head"><b><span class="dot"></span>olx.uz · сбор объявлений</b><span class="only2011 only2016" style="display:inline">парсер запущен сейчас</span></div>
+    <table id="demo">
+      <thead><tr><th style="width:36%">Объявление</th><th>Фрагмент описания</th><th style="width:10%">Ссылка</th></tr></thead>
+      <tbody><tr><td colspan="3">Загрузка демо…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="reveal">
+  <h2>Как проходит работа</h2>
+  <div class="steps">
+    <div class="step"><div><b>Заявка.</b> <span>Пишете, какие данные и откуда нужны — сайт, поля, периодичность.</span></div></div>
+    <div class="step"><div><b>Смета за 30 минут.</b> <span>Фиксирую цену и срок. Смета не меняется в процессе.</span></div></div>
+    <div class="step"><div><b>Демо до оплаты.</b> <span>Показываю работающий результат на вашей задаче.</span></div></div>
+    <div class="step"><div><b>Сдача и поддержка.</b> <span>Передаю таблицу/бота/скрипт с инструкцией. Неделя правок бесплатно.</span></div></div>
+  </div>
+</section>
+
+<section id="contact" class="reveal">
+  <div class="contact">
+    <b>Связаться</b>
+    <p>Опишите задачу в двух предложениях — пришлю смету и оценку срока. Отвечаю в течение часа.</p>
+    <div class="row">
+      <code>💬 Telegram: @TODO_username</code>
+      <code>✉️ Email: TODO@example.com</code>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <hr class="only2006">
+  <span class="only2006" style="display:inline">Вы посетитель №</span><span class="counter only2006" style="display:inline"><span>0</span><span>0</span><span>4</span><span>8</span><span>1</span><span>5</span><span>2</span></span>
+  <span class="only2006" style="display:inline"> · © 2006 · Оптимизировано под Internet Explorer 6.0 · 1024×768 · PHP 4</span>
+  <span class="only2033" style="display:inline">$ uptime: parser онлайн · content: public-only · © 2033</span>
+  <span class="only2011 only2016" style="display:inline">Работаю только с публично доступными данными и официальными API. Не занимаюсь взломом, обходом защиты и массовыми рассылками.</span>
+</footer>
+
+</div>
+
+<script>
+const root=document.documentElement;
+const skins=["web2006","web2011","flat2016","f2033"];
+const swBtns=[...document.querySelectorAll(".switcher button")];
+function applySkin(s){
+  if(!skins.includes(s)) s="f2033";
+  root.dataset.skin=s;
+  swBtns.forEach(b=>b.classList.toggle("active",b.dataset.skin===s));
+  try{localStorage.setItem("showcase-skin",s)}catch(e){}
+}
+swBtns.forEach(b=>b.addEventListener("click",()=>applySkin(b.dataset.skin)));
+try{applySkin(localStorage.getItem("showcase-skin")||"f2033")}catch(e){applySkin("f2033")}
+
+if(location.search.includes("static=1")) root.classList.add("no-anim");
+
+fetch("demo.json").then(r=>r.json()).then(rows=>{
+  document.querySelector("#demo tbody").innerHTML = rows.map(r=>
+    `<tr><td><b>${r.title}</b></td><td style="color:var(--mut,#7c8698)">${r.description}</td>`+
+    `<td><a href="${r.url}" target="_blank" rel="noopener">открыть ↗</a></td></tr>`
+  ).join("");
+}).catch(()=>{document.querySelector("#demo tbody").innerHTML="<tr><td colspan=3>Демо недоступно</td></tr>"});
+
+// material ripple (виден только в скине 2016)
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".btn");
+  if(!b) return;
+  const r=document.createElement("span");r.className="ripple";
+  const rect=b.getBoundingClientRect(),d=Math.max(rect.width,rect.height);
+  r.style.width=r.style.height=d+"px";
+  r.style.left=(e.clientX-rect.left-d/2)+"px";
+  r.style.top=(e.clientY-rect.top-d/2)+"px";
+  b.appendChild(r);setTimeout(()=>r.remove(),700);
+});
+
+// fade-in секций (2016 и 2033)
+const secs=[...document.querySelectorAll(".reveal")];
+if("IntersectionObserver" in window){
+  const io=new IntersectionObserver(es=>es.forEach(en=>{
+    if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target)}
+  }),{threshold:.12});
+  secs.forEach(s=>io.observe(s));
+}else secs.forEach(s=>s.classList.add("in"));
+</script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POLYGON.SEC — аудит веб-приложений, hardening, мониторинг уязвимостей</title>
+<style>
+  :root { --bg:#0a0e14; --panel:#0d131d; --panel2:#101826; --ink:#e4e6e9; --mut:#8a93a0;
+          --grn:#3ddc84; --cyan:#28d3fe; --red:#f87171;
+          --line:rgba(228,230,233,.10); --grid:rgba(228,230,233,.03);
+          --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:15px/1.55 Inter,system-ui,'Segoe UI',sans-serif; }
+  body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:44px 44px; }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 28px; position:relative; z-index:1; }
+  a { color:var(--ink); text-decoration:none; }
+  .mono { font-family:var(--mono); }
+
+  /* NAV */
+  nav { display:flex; align-items:center; gap:26px; padding:16px 0; border-bottom:1px solid var(--line);
+        font-family:var(--mono); font-size:13px; }
+  .logo { font-weight:700; letter-spacing:.06em; font-size:14px; }
+  .logo b { color:var(--grn); font-weight:700; }
+  .nav-links { display:flex; gap:20px; color:var(--mut); flex:1; }
+  .nav-links a:hover { color:var(--ink); }
+  .nav-cta { border:1px solid var(--grn); color:var(--grn); padding:6px 14px; border-radius:6px; font-size:12.5px; }
+  .nav-cta:hover { background:rgba(61,220,132,.08); }
+
+  /* HERO */
+  .hero { display:grid; grid-template-columns:1fr 1.05fr; gap:36px; padding:44px 0 40px; align-items:start; }
+  .over { color:var(--cyan); font:500 12px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; margin-bottom:16px; }
+  h1 { font-size:31px; line-height:1.22; font-weight:650; letter-spacing:-.01em; margin-bottom:14px; }
+  h1 b { color:var(--grn); font-weight:650; }
+  .sub { color:var(--mut); font-size:15px; max-width:480px; margin-bottom:20px; }
+  .hero-facts { font:13px/2.1 var(--mono); color:var(--mut); margin-top:22px; border-top:1px solid var(--line); }
+  .hero-facts i { color:var(--grn); font-style:normal; margin-right:8px; }
+  .btn { display:inline-block; font:600 13.5px/1 var(--mono); padding:11px 20px; border-radius:6px;
+         background:var(--grn); color:#06240f; }
+  .btn:hover { background:#2fc974; }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--ink); }
+  .btn.ghost:hover { border-color:var(--grn); color:var(--grn); background:transparent; }
+  .cta-row { display:flex; gap:10px; }
+
+  /* терминал */
+  .term { background:#0b1018; border:1px solid var(--line); border-radius:8px; overflow:hidden;
+          font:12.5px/1.8 var(--mono); }
+  .term-head { display:flex; gap:6px; align-items:center; padding:9px 13px; border-bottom:1px solid var(--line); background:var(--panel); }
+  .dot { width:10px; height:10px; border-radius:50%; } .d1{background:#ff5f57}.d2{background:#febc2e}.d3{background:#28c840}
+  .term-title { color:var(--mut); font-size:11.5px; margin-left:8px; }
+  .term-body { padding:14px 16px 16px; min-height:210px; }
+  .term-line { display:none; white-space:pre-wrap; }
+  .term-line.on { display:block; animation:fin .2s ease-out; }
+  @keyframes fin { from{opacity:0} to{opacity:1} }
+  .t-p{color:var(--grn);font-weight:700} .t-c{color:var(--ink)} .t-o{color:var(--mut)}
+  .t-red{color:var(--red)} .t-grn{color:var(--grn)} .t-cy{color:var(--cyan)}
+  .cursor { display:inline-block; width:8px; height:14px; background:var(--grn); vertical-align:-2px; animation:blink 1s steps(2) infinite; }
+  @keyframes blink { 50%{opacity:0} }
+
+  /* статус полигона */
+  .status { display:grid; grid-template-columns:repeat(6,1fr); border:1px solid var(--line); border-radius:8px;
+            background:var(--panel); font:12.5px/1.4 var(--mono); overflow:hidden; margin-bottom:8px; }
+  .st { padding:12px 16px; border-right:1px solid var(--line); }
+  .st:last-child { border-right:none; }
+  .st .k { color:var(--mut); display:block; margin-bottom:4px; font-size:11px; letter-spacing:.05em; }
+  .st .v { color:var(--ink); font-weight:600; }
+  .st .on { color:var(--grn); } .st .on::before { content:'●'; font-size:8px; margin-right:6px; animation:pulse 2s infinite; }
+  @keyframes pulse { 50%{opacity:.35} }
+  .st .cy { color:var(--cyan); }
+
+  /* секции */
+  .sec { padding:46px 0 10px; }
+  .sec-head { display:flex; align-items:baseline; gap:14px; border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:20px; }
+  .sec-num { color:var(--grn); font:600 12px/1 var(--mono); }
+  .sec-title { font:600 13px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--ink); }
+  .sec-note { color:var(--mut); font:12px/1 var(--mono); margin-left:auto; }
+
+  /* услуги */
+  .offers { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .off { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
+  .off:hover { border-color:rgba(61,220,132,.45); }
+  .off .num { color:var(--mut); font:600 11px/1 var(--mono); }
+  .off h3 { font-size:15px; font-weight:600; margin:10px 0 6px; }
+  .price { font:600 13px/1 var(--mono); color:var(--grn); }
+  .price small { color:var(--mut); font-weight:400; }
+  .off p { color:var(--mut); font-size:13px; margin-top:8px; }
+
+  /* разборы — лог */
+  .reports { border:1px solid var(--line); border-radius:8px; background:var(--panel); overflow:hidden;
+             font-family:var(--mono); }
+  .rp { display:grid; grid-template-columns:96px 108px 1fr 110px 30px; gap:12px; align-items:center;
+        padding:13px 16px; border-bottom:1px solid var(--line); font-size:13px; }
+  .rp:last-child { border-bottom:none; }
+  .rp:hover { background:var(--panel2); }
+  .rp .id { color:var(--mut); font-size:12px; }
+  .rp .name { font-family:Inter,system-ui,sans-serif; font-size:14px; font-weight:600; }
+  .rp .name span { display:block; color:var(--mut); font-size:12.5px; font-weight:400; margin-top:3px; }
+  .rp .arrow { color:var(--grn); text-align:right; }
+  .badge { font:600 10.5px/1 var(--mono); letter-spacing:.05em; padding:4px 9px; border-radius:4px; text-align:center; }
+  .b-crit { background:rgba(248,113,113,.12); color:var(--red); border:1px solid rgba(248,113,113,.35); }
+  .b-mid  { background:rgba(40,211,254,.10); color:var(--cyan); border:1px solid rgba(40,211,254,.35); }
+  .rp .vec { color:var(--mut); font-size:12px; }
+
+  /* принципы */
+  .princ { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .pr { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
+  .pr .n { color:var(--grn); font:600 11px/1 var(--mono); }
+  .pr h3 { font-size:14.5px; font-weight:600; margin:9px 0 5px; }
+  .pr p { color:var(--mut); font-size:13px; }
+
+  /* CTA */
+  .final { display:flex; align-items:center; gap:20px; border:1px solid var(--line); border-radius:8px;
+           background:var(--panel); padding:20px 24px; margin:48px 0 0; }
+  .final .lbl { font:600 12px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--grn); white-space:nowrap; }
+  .final p { color:var(--mut); font-size:14px; flex:1; }
+  .final .btn { white-space:nowrap; }
+  .foot { font:11.5px/1.7 var(--mono); color:var(--mut); padding:22px 0 40px; }
+  @media (max-width:980px){
+    .hero { grid-template-columns:1fr; }
+    .status { grid-template-columns:repeat(3,1fr); }
+    .st:nth-child(3n) { border-right:none; }
+    .offers { grid-template-columns:repeat(2,1fr); }
+    .rp { grid-template-columns:90px 100px 1fr 30px; }
+    .rp .vec { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav>
+    <a class="logo" href="/security/">POLYGON<b>.SEC</b></a>
+    <div class="nav-links">
+      <a href="#offers">услуги</a><a href="#reports">разборы</a><a href="#principles">принципы</a>
+    </div>
+    <a class="nav-cta" href="https://t.me/cuculinshtain">t.me/cuculinshtain →</a>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <div class="over">// практика безопасности · полигон → продакшн</div>
+      <h1>Аудит веб-приложений и hardening серверов — <b>по методике боевого полигона</b></h1>
+      <p class="sub">Наш стенд — WordPress, Keycloak, PostgreSQL, Redis и 159 семейств реальных CVE.
+      На нём мы ломаем своё и отрабатываем закрытие — тем же чек-листом защищаем вас.</p>
+      <div class="cta-row">
+        <a class="btn" href="https://t.me/cuculinshtain">Запросить аудит</a>
+        <a class="btn ghost" href="#reports">Разборы</a>
+      </div>
+      <div class="hero-facts">
+        <div><i>›</i>срок аудита: 2–4 дня, отчёт — чек-лист, готовый к закрытию</div>
+        <div><i>›</i>кейсы sanitized: учебный стенд, без реальных координат</div>
+      </div>
+    </div>
+    <div class="term">
+      <div class="term-head"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span>
+        <span class="term-title">operator@polygone: ~/recon</span></div>
+      <div class="term-body">
+        <div class="term-line"><span class="t-p">$</span> <span class="t-c">nmap -sV --top-ports 100 target.corp</span></div>
+        <div class="term-line"><span class="t-o">  6379/tcp  open  redis   </span><span class="t-red">без пароля — PONG</span></div>
+        <div class="term-line"><span class="t-o">  80/tcp    open  http    WordPress </span><span class="t-cy">xmlrpc: ON</span></div>
+        <div class="term-line"><span class="t-p">$</span> <span class="t-c">hydra -L users.txt -P top30.txt wp-login</span></div>
+        <div class="term-line"><span class="t-red">  [4.5s]</span> <span class="t-c">editor : dragon</span> <span class="t-o">← пароль из словаря</span></div>
+        <div class="term-line"><span class="t-p">$</span> <span class="t-c">redis-cli ping</span></div>
+        <div class="term-line"><span class="t-grn">  PONG</span> <span class="t-o">← привет, сессии и кэш</span></div>
+        <div class="term-line"><span class="t-o">  алертов на стороне жертвы: </span><span class="t-grn">0</span><span class="cursor"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status">
+    <div class="st"><span class="k">стенды</span><span class="v on">WP · KC · PG · Redis</span></div>
+    <div class="st"><span class="k">CVE-семейств на полигоне</span><span class="v">159</span></div>
+    <div class="st"><span class="k">векторов / вечер</span><span class="v">5</span></div>
+    <div class="st"><span class="k">алертов у «жертвы»</span><span class="v">0</span></div>
+    <div class="st"><span class="k">KEV / EPSS радар</span><span class="v on">ON</span></div>
+    <div class="st"><span class="k">отчёт</span><span class="v cy">чек-лист · 1 день</span></div>
+  </div>
+
+  <div class="sec" id="offers">
+    <div class="sec-head"><span class="sec-num">01</span><span class="sec-title">Услуги</span>
+      <span class="sec-note">цены фикс · сроки 2–4 дня</span></div>
+    <div class="offers">
+      <div class="off"><div class="num">SVC-01</div><h3>Аудит веб-приложения</h3>
+        <div class="price">$80–150</div>
+        <p>Топ-векторы вашей системы + приоритетное закрытие + отчёт человеческим языком.</p></div>
+      <div class="off"><div class="num">SVC-02</div><h3>Hardening сервера</h3>
+        <div class="price">$100–200</div>
+        <p>Чек-лист из реальных прогонов полигона: Redis без пароля, брутфорс, раскрытие версий, xmlrpc.</p></div>
+      <div class="off"><div class="num">SVC-03</div><h3>Мониторинг уязвимостей</h3>
+        <div class="price">$20–50 <small>/мес</small></div>
+        <p>Радар по KEV/EPSS/CISA: что из вашего стека эксплуатируется в дикой природе и что чинить первым.</p></div>
+      <div class="off"><div class="num">SVC-04</div><h3>Разбор CVE под ваш стек</h3>
+        <div class="price">от $50</div>
+        <p>Новая громкая CVE? Проверяем вас на неё и говорим, надо ли паниковать.</p></div>
+    </div>
+  </div>
+
+  <div class="sec" id="reports">
+    <div class="sec-head"><span class="sec-num">02</span><span class="sec-title">Разборы</span>
+      <span class="sec-note">полные отчёты · sanitized</span></div>
+    <div class="reports">
+      <a class="rp" href="/security/case-01.html">
+        <span class="id">REPORT-01</span>
+        <span class="badge b-crit">CRITICAL ×3</span>
+        <span class="name">Вечер пятницы: пять векторов, десять минут до компромета
+          <span>Redis без пароля · словарь · xmlrpc · версии в заголовках · карта Keycloak</span></span>
+        <span class="vec">5 векторов · 21.11</span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="rp" href="/security/case-02.html">
+        <span class="id">REPORT-02</span>
+        <span class="badge b-mid">RECON</span>
+        <span class="name">Три классических CVE: Log4Shell, Drupalgeddon2, Jenkins
+          <span>fingerprint → вектор → закрытие · Solr 8983 · Drupal · Jenkins CLI</span></span>
+        <span class="vec">3 стенда · 22.11</span>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="sec" id="principles">
+    <div class="sec-head"><span class="sec-num">03</span><span class="sec-title">Принципы</span></div>
+    <div class="princ">
+      <div class="pr"><div class="n">01</div><h3>Только с разрешения</h3>
+        <p>Аудит — по письменному разрешению владельца. Чужие серверы не трогаем даже из любопытства.</p></div>
+      <div class="pr"><div class="n">02</div><h3>Показываем, а не пугаем</h3>
+        <p>Каждая находка — с воспроизведением и объяснением, как её закрывает защитник. Без страшилок.</p></div>
+      <div class="pr"><div class="n">03</div><h3>Чек-лист остаётся у вас</h3>
+        <p>Отчёт написан так, что ваш разработчик закрывает пункты сам — без нас и без второго пентеста.</p></div>
+    </div>
+  </div>
+
+  <div class="final">
+    <span class="lbl">Доступен для аудита</span>
+    <p>Ответ в течение дня. Пишете — разбираем вектор, даём приоритетный чек-лист закрытия.</p>
+    <a class="btn" href="https://t.me/cuculinshtain">Написать в Telegram</a>
+  </div>
+
+  <p class="foot">POLYGON.SEC · работаем с учебными и собственными стендами · кейсы sanitized: учебный стенд,
+  никаких реальных координат и паролей</p>
+</div>
+
+<script>
+(function(){
+  var lines = document.querySelectorAll('.term-line');
+  var i = 0;
+  function next(){
+    if (i < lines.length) { lines[i].classList.add('on'); i++; setTimeout(next, 380 + Math.random()*320); }
+  }
+  setTimeout(next, 300);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кейс #1 — Пять векторов на типовом корп-стеке</title>
+<style>
+  :root { --bg:#0e1420; --card:#161f30; --line:#24304a; --txt:#e6ecf7; --mut:#8fa1c0; --acc:#5ee0a0;
+          --red:#ff6b6b; --amber:#ffb86b; --yellow:#ffe66b; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:linear-gradient(180deg,#0e1420 0%,#131a2a 100%); color:var(--txt);
+         font:16px/1.6 -apple-system,'Segoe UI',Roboto,sans-serif; min-height:100vh; }
+  .wrap { max-width:1100px; margin:0 auto; padding:40px 24px 64px; }
+  a { color:var(--acc); text-decoration:none; }
+  h1 { font-size:30px; line-height:1.25; margin:8px 0 10px; }
+  .sub { color:var(--mut); margin-bottom:20px; max-width:720px; }
+
+  /* схема атаки */
+  .map { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px 6px; margin-bottom:24px; }
+  .map figcaption { color:var(--mut); font-size:12.5px; padding:8px 0 10px; }
+  .map svg { width:100%; height:auto; display:block; }
+
+  .layout { display:grid; grid-template-columns:1fr 300px; gap:22px; align-items:start; }
+
+  .vec { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px;
+         border-left:4px solid var(--acc); }
+  .vec.red { border-left-color:var(--red); } .vec.amber { border-left-color:var(--amber); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .chip { font-size:12px; font-weight:700; padding:3px 10px; border-radius:8px; background:#22314a; color:var(--acc); }
+  .chip.red { background:#3a1e26; color:var(--red); } .chip.amber { background:#3a2f1e; color:var(--amber); }
+  .vec h2 { font-size:17.5px; margin-bottom:8px; }
+  .vec p { color:var(--mut); font-size:14.5px; margin-top:6px; }
+  .fix { color:var(--txt); }
+  .fix b { color:var(--acc); }
+
+  aside { position:sticky; top:20px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:16px; }
+  .panel h3 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin-bottom:12px; }
+  .tl { list-style:none; padding:0; }
+  .tl li { display:flex; gap:10px; padding:7px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+  .tl li:last-child { border-bottom:none; }
+  .tl time { color:var(--acc); font-weight:700; min-width:52px; font-variant-numeric:tabular-nums; }
+  .tl .bad time { color:var(--red); }
+  .big { display:flex; justify-content:space-between; padding:7px 0; font-size:14px; color:var(--mut); }
+  .big b { color:var(--txt); font-size:16px; font-variant-numeric:tabular-nums; }
+  .win { border-left:3px solid var(--acc); }
+  .verdict { font-size:14.5px; color:var(--mut); }
+  .verdict b { color:var(--acc); }
+  .back { margin-top:28px; }
+  @media (max-width:940px){ .layout{grid-template-columns:1fr} aside{position:static} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="/security/">&larr; На витрину</a>
+  <h1>Кейс #1 — Вечер пятницы: пять векторов, десять минут до компромета</h1>
+  <p class="sub">Учебный корпоративный стенд: nginx-фронт → WordPress + Keycloak (SSO) → PostgreSQL + Redis.
+  Атака без привилегий. Все цифры ниже — реальные прогоны нашего полигона, не выдумка.</p>
+
+  <figure class="map">
+    <svg viewBox="0 0 760 150" role="img" aria-label="Карта атаки корпоративного стенда">
+      <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+        <path d="M0,0 L7,3 L0,6 z" fill="#8fa1c0"/></marker></defs>
+      <!-- поток -->
+      <rect x="15" y="55" width="105" height="42" rx="9" fill="#3a1e26" stroke="#ff6b6b"/>
+      <text x="67" y="80" text-anchor="middle" fill="#ff6b6b" font-size="13" font-weight="700">Атакующий</text>
+      <line x1="122" y1="76" x2="172" y2="76" stroke="#8fa1c0" stroke-width="1.5" marker-end="url(#ar)"/>
+      <rect x="176" y="55" width="110" height="42" rx="9" fill="#161f30" stroke="#24304a"/>
+      <text x="231" y="80" text-anchor="middle" fill="#e6ecf7" font-size="13">nginx фронт</text>
+      <line x1="288" y1="76" x2="338" y2="76" stroke="#8fa1c0" stroke-width="1.5" marker-end="url(#ar)"/>
+      <rect x="342" y="18" width="118" height="42" rx="9" fill="#161f30" stroke="#ff6b6b"/>
+      <text x="401" y="43" text-anchor="middle" fill="#e6ecf7" font-size="13">WordPress</text>
+      <rect x="342" y="92" width="118" height="42" rx="9" fill="#161f30" stroke="#24304a"/>
+      <text x="401" y="117" text-anchor="middle" fill="#e6ecf7" font-size="13">Keycloak SSO</text>
+      <line x1="462" y1="39" x2="512" y2="39" stroke="#8fa1c0" stroke-width="1.5" marker-end="url(#ar)"/>
+      <line x1="462" y1="113" x2="512" y2="113" stroke="#8fa1c0" stroke-width="1.5" marker-end="url(#ar)"/>
+      <rect x="516" y="18" width="118" height="42" rx="9" fill="#161f30" stroke="#24304a"/>
+      <text x="575" y="43" text-anchor="middle" fill="#e6ecf7" font-size="13">PostgreSQL</text>
+      <rect x="516" y="92" width="118" height="42" rx="9" fill="#3a1e26" stroke="#ff6b6b"/>
+      <text x="575" y="117" text-anchor="middle" fill="#ff6b6b" font-size="13">Redis 6379</text>
+      <!-- маркеры векторов -->
+      <g font-size="11" font-weight="700">
+        <rect x="466" y="0" width="128" height="15" rx="7" fill="#3a1e26"/>
+        <text x="530" y="11" text-anchor="middle" fill="#ff6b6b">xmlrpc жив · брут ×50</text>
+        <rect x="638" y="99" width="80" height="15" rx="7" fill="#3a1e26"/>
+        <text x="678" y="110" text-anchor="middle" fill="#ff6b6b">PONG без auth</text>
+        <rect x="452" y="72" width="112" height="15" rx="7" fill="#3a2f1e"/>
+        <text x="508" y="83" text-anchor="middle" fill="#ffb86b">пароль за 4.5 с</text>
+        <rect x="176" y="30" width="110" height="15" rx="7" fill="#22314a"/>
+        <text x="231" y="41" text-anchor="middle" fill="#8fa1c0">версии в headers</text>
+      </g>
+    </svg>
+    <figcaption>Карта стенда: красное — то, что атакующий получил за вечер без единого алерта на стороне жертвы.</figcaption>
+  </figure>
+
+  <div class="layout">
+    <div>
+      <div class="vec red">
+        <div class="chips"><span class="chip red">🔴 критично</span><span class="chip">закрытие: 15 мин</span><span class="chip">потенциал: полный</span></div>
+        <h2>Redis без пароля — 5 минут до полного компромета</h2>
+        <p><b>Как нашли:</b> nmap показывает 6379 открытым; <code>redis-cli ping</code> без auth отвечает PONG.
+        Сессии, кэш и очередь задач корпоративной системы читает и пишет кто угодно — что видно на схеме выше:
+        контейнер подсвечен красным до начала «атаки».</p>
+        <p class="fix"><b>Закрытие:</b> requirepass + ACL (минимальные права по пользователям), bind на внутренние
+        интерфейсы, TLS. Еженедельная проверка: ping должен требовать auth.</p></div>
+
+      <div class="vec red">
+        <div class="chips"><span class="chip red">🔴 критично</span><span class="chip">закрытие: 20 мин</span><span class="chip">время взлома: 4.5 с</span></div>
+        <h2>Брутфорс слабого пароля — словарь из 30 слов</h2>
+        <p><b>Как нашли:</b> hydra по WP-логину, 30 самых частых паролей — учётка редактора скомпрометирована
+        за <b style="color:var(--red)">4.5 секунды</b>. Ни алертов, ни блокировок, ни задержек на пути.</p>
+        <p class="fix"><b>Закрытие:</b> fail2ban (3 ошибки = 10 минут бана), сильные пароли/2FA для редакторов,
+        лимит попыток на WAF. Дешёвая защита, которую почти никто не ставит.</p></div>
+
+      <div class="vec amber">
+        <div class="chips"><span class="chip amber">🟠 высоко</span><span class="chip">закрытие: 5 мин</span></div>
+        <h2>Раскрытие версий — карта для атакующего</h2>
+        <p><b>Как нашли:</b> <code>Server:</code> и <code>X-Powered-By: PHP/8.3.31</code> в каждом ответе —
+        выбор эксплойта под конкретную версию становится делом техники.</p>
+        <p class="fix"><b>Закрытие:</b> server_tokens off в nginx, expose_php = Off в php.ini.</p></div>
+
+      <div class="vec amber">
+        <div class="chips"><span class="chip amber">🟠 высоко</span><span class="chip">закрытие: 5 мин</span><span class="chip">ускоритель ×50</span></div>
+        <h2>xmlrpc.php жив — профессиональный брутфорс-ускоритель</h2>
+        <p><b>Как нашли:</b> fingerprint показал живой xmlrpc — system.multicall пакует сотни попыток
+        в один запрос, словарь из тысячи паролей проходит за минуты.</p>
+        <p class="fix"><b>Закрытие:</b> отключить xmlrpc, если не используется, или ограничить по IP.</p></div>
+
+      <div class="vec">
+        <div class="chips"><span class="chip">🟡 средне</span><span class="chip">закрытие: 1 час</span></div>
+        <h2>Карта Keycloak OIDC нараспашку</h2>
+        <p><b>Как нашли:</b> открытые OIDC-эндпоинты отдают список realm'ов, клиентов и redirect-URI —
+        картина федерации целиком, задачи «на подумать» атакующему бесплатно.</p>
+        <p class="fix"><b>Закрытие:</b> минимальный realm, аудит redirect-URI, admin-консоль только изнутри,
+        без информативных ошибок.</p></div>
+
+      <div class="vec win">
+        <div class="chips"><span class="chip">🟢 здесь защитник выиграл</span></div>
+        <h2>PostgreSQL: 180 попыток — ноль попаданий</h2>
+        <p>Пароль БД сгенерирован openssl rand — гидра перебрала 180 комбинаций и ушла ни с чем.
+        Контраст с WP нагляден: <b>один сильный пароль стоит целой стены.</b></p></div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h3>Хроника вечера</h3>
+        <ul class="tl">
+          <li><time>00:00</time><span>nmap-разведка — 7 с, 6 портов</span></li>
+          <li class="bad"><time>00:07</time><span>Redis отвечает PONG без пароля</span></li>
+          <li><time>00:10</time><span>WP-fingerprint: xmlrpc жив</span></li>
+          <li class="bad"><time>00:12</time><span>hydra: editor угадан за 4.5 с</span></li>
+          <li><time>00:15</time><span>Keycloak: OIDC-карта федерации</span></li>
+          <li><time>00:20</time><span>PostgreSQL: 180/180 промахов</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Итог в цифрах</h3>
+        <div class="big"><span>До компромета</span><b>&lt; 10 мин</b></div>
+        <div class="big"><span>Алертов у жертвы</span><b>0</b></div>
+        <div class="big"><span>Векторов закрыто</span><b>5</b></div>
+        <div class="big"><span>Стоимость харденинга</span><b>1 день</b></div>
+      </div>
+      <div class="panel">
+        <h3>Вывод</h3>
+        <p class="verdict">Не «хакер из фильма» — <b>скучный словарь и дефолтные настройки</b>.
+        И закрывается это так же скучно: чек-листом за день.</p>
+      </div>
+      <p class="back"><a href="/security/">&larr; Вернуться к услугам</a></p>
+    </aside>
+  </div>
+</div>
+</body>
+</html>

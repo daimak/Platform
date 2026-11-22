@@ -53,6 +53,9 @@ Workspace/sales-lane/ping-vitrina.log
 scratch/
 # Peer notes — interior chatter between estate agents (visibility rule, Sovereign 31.10)
 Workspace/agents/
+# Pentest artifacts of the security-lane night shift — never commit (visibility rule)
+Workspace/security-lane/night-*/
+Workspace/security-lane/night*.tgz
 # Dark Watch intel cardfile — interior (visibility rule, Sovereign 31.10)
 Workspace/intel/
 kali/
@@ -69,6 +72,8 @@ tools/_sprite_prev_*.png
 tools/job_search_results.json
 tools/*_data.csv
 /job_search_results.json
+# Money-sprint data snapshot — regenerable via tools/olx_leads_base.py
+/olx_autoservices_data.json
 eVo/dashboard/assets/review/
 Docs/SANDBOX-RECON-PLAN-*
 

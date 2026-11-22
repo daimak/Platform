@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кейс #2 — Три классических CVE: фаза разведки</title>
+<style>
+  :root { --bg:#0e1420; --card:#161f30; --line:#24304a; --txt:#e6ecf7; --mut:#8fa1c0; --acc:#5ee0a0;
+          --red:#ff6b6b; --amber:#ffb86b; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:linear-gradient(180deg,#0e1420 0%,#131a2a 100%); color:var(--txt);
+         font:16px/1.6 -apple-system,'Segoe UI',Roboto,sans-serif; min-height:100vh; }
+  .wrap { max-width:1100px; margin:0 auto; padding:40px 24px 64px; }
+  a { color:var(--acc); text-decoration:none; }
+  h1 { font-size:30px; line-height:1.25; margin:8px 0 10px; }
+  .sub { color:var(--mut); margin-bottom:20px; max-width:720px; }
+
+  .pipe { display:grid; grid-template-columns:1fr 1fr 1fr; gap:0; margin-bottom:24px;
+          background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .stage { padding:16px 18px; border-right:1px solid var(--line); }
+  .stage:last-child { border-right:none; }
+  .stage .num { font-size:12px; font-weight:700; color:var(--acc); letter-spacing:.06em; }
+  .stage h3 { font-size:15.5px; margin:4px 0 4px; }
+  .stage p { color:var(--mut); font-size:13px; }
+  .stage b { color:var(--txt); }
+
+  .layout { display:grid; grid-template-columns:1fr 300px; gap:22px; align-items:start; }
+  .cve { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px;
+         border-left:4px solid var(--red); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .chip { font-size:12px; font-weight:700; padding:3px 10px; border-radius:8px; background:#3a1e26; color:var(--red); }
+  .chip.mono { font-family:Consolas,monospace; background:#22314a; color:var(--amber); }
+  .chip.ok { background:#1e3a2a; color:var(--acc); }
+  .cve h2 { font-size:17.5px; margin-bottom:8px; }
+  .cve p { color:var(--mut); font-size:14.5px; margin-top:6px; }
+  .fix { color:var(--txt); } .fix b { color:var(--acc); }
+
+  aside { position:sticky; top:20px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:16px; }
+  .panel h3 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin-bottom:12px; }
+  .big { display:flex; justify-content:space-between; padding:7px 0; font-size:14px; color:var(--mut); }
+  .big b { color:var(--txt); font-size:15px; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:14.5px; color:var(--mut); } .verdict b { color:var(--acc); }
+  .back { margin-top:28px; }
+  @media (max-width:940px){ .pipe{grid-template-columns:1fr} .stage{border-right:none;border-bottom:1px solid var(--line)}
+    .layout{grid-template-columns:1fr} aside{position:static} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="/security/">&larr; На витрину</a>
+  <h1>Кейс #2 — Три классических CVE: разведка на живых стендах</h1>
+  <p class="sub">Solr 8.11.0 (Log4Shell), Drupal 8.5.0 (Drupalgeddon2), Jenkins 2.138 —
+  каждая мишень поднята изолированно на loopback, каждая версия подтверждена. Эксплуатация — следующий раунд.</p>
+
+  <div class="pipe">
+    <div class="stage"><div class="num">ШАГ 1 · FINGERPRINT</div>
+      <h3>Кто это и какая версия</h3>
+      <p>Заголовки, инсталлятор, конфиги. <b>Уже на этом шаге видно</b>: уязвима или нет.</p></div>
+    <div class="stage"><div class="num">ШАГ 2 · ВЕКТОР</div>
+      <h3>Куда именно бить</h3>
+      <p>Точка входа эксплойта и что нужно для её активации (в Drupal — установка, в Log4Shell — приманка).</p></div>
+    <div class="stage"><div class="num">ШАГ 3 · ЗАКРЫТИЕ</div>
+      <h3>Что делает защитник</h3>
+      <p>Версия, сигнатура WAF, конфиг. <b>Каждая находка = один пункт чек-листа</b> для вашего сервера.</p></div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="cve">
+        <div class="chips"><span class="chip">🔴 критично · CVSS 10.0</span><span class="chip mono">log4j 2.14.1</span><span class="chip mono">Solr 8.11.0</span><span class="chip ok">fingerprint ✓</span></div>
+        <h2>Log4Shell — CVE-2021-44228</h2>
+        <p><b>Что подтвердили:</b> Solr 8.11.0 с уязвимым log4j в бандле. Зонд JNDI-заголовками
+        (X-Api-Version, UA, XFF) следа в консоли не оставил: Solr пишет в файловые логи, а не в stdout.
+        Честное подтверждение требует <b>LDAP-приманки</b> — пусть сервер сам дёрнется на наш коллбэк. Так и сделаем в следующем раунде.</p>
+        <p class="fix"><b>Закрытие:</b> WAF-фильтр на <code>${jndi:</code> в заголовках, флаг
+        <code>-Dlog4j2.formatMsgNoLookups=true</code>, log4j ≥ 2.17. Проверяется одной командой.</p></div>
+
+      <div class="cve">
+        <div class="chips"><span class="chip">🔴 критично</span><span class="chip mono">Drupal 8.5.0 &lt; 8.5.11</span><span class="chip mono">PHP 7.2.3 · Apache 2.4.25</span><span class="chip ok">fingerprint ✓</span></div>
+        <h2>Drupalgeddon2 — CVE-2018-7600</h2>
+        <p><b>Что подтвердили:</b> версия уязвима, RCE через render-array в AJAX-обёртке
+        (<code>/user/register</code>). Стенд в состоянии инсталлятора — вектор активируется
+        после прохождения визарда, что и произойдёт в следующем раунде.</p>
+        <p class="fix"><b>Закрытие:</b> обновление (привет, 2018), WAF-сигнатура на
+        <code>#value</code>/<code>#markup</code> в POST, закрыть /user/register для анонимов.</p></div>
+
+      <div class="cve">
+        <div class="chips"><span class="chip">🔴 критично</span><span class="chip mono">Jenkins 2.138 &lt; 2.153</span><span class="chip mono">CLI :50000 раскрыт</span><span class="chip ok">fingerprint ✓</span></div>
+        <h2>Jenkins Meta-Dataset RCE — CVE-2018-1000861</h2>
+        <p><b>Что подтвердили:</b> версия кричит о себе в каждом ответе (<code>X-Jenkins: 2.138</code>),
+        CLI-порт торчит в заголовках. Groovy-полиглот через metadata-эндпоинт — следующий раунд.</p>
+        <p class="fix"><b>Закрытие:</b> обновление, убрать X-Jenkins через reverse-proxy, CLI наружу закрыть.</p></div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h3>Статус мишеней</h3>
+        <div class="big"><span>Log4Shell · Solr</span><b>поднят ✓</b></div>
+        <div class="big"><span>Drupalgeddon2</span><b>поднят ✓</b></div>
+        <div class="big"><span>Jenkins RCE</span><b>поднят ✓</b></div>
+        <div class="big"><span>Изоляция</span><b>loopback</b></div>
+      </div>
+      <div class="panel">
+        <h3>Урок разведки</h3>
+        <p class="verdict">Половина классики живёт годами не потому, что её не видят, а потому что
+        <b>никто не проверил версию у себя</b>. Одна команда — и Jenkins честно признаётся,
+        что ему семь лет.</p>
+      </div>
+      <div class="panel">
+        <h3>Мини-правило полигона</h3>
+        <p class="verdict">Порты мишеней не угадывают — читают compose. Solr оказался на 8983, а не на «логичном» 8080.
+        Атакующий тоже читает конфиги — не полагается на память.</p>
+      </div>
+      <p class="back"><a href="/security/">&larr; Вернуться к услугам</a></p>
+    </aside>
+  </div>
+</div>
+</body>
+</html>
