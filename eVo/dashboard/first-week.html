@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Первая неделя · операционная — eVo (приватный контур)</title>
+  <style>
+    /* ==========================================================================
+       ПЕРВАЯ НЕДЕЛЯ · операционная (приватный контур, 127.0.0.1)
+       Самодостаточная страница: палитра — style.css дашборда (:root),
+       терминальная эстетика — по образцу security-lane/site.
+       Данные — только localStorage, ни одного сетевого запроса.
+       ========================================================================== */
+    :root {
+      --bg-space: #030712;
+      --bg-glass: rgba(10, 18, 36, 0.88);
+      --bg-glass-card: rgba(15, 27, 54, 0.82);
+      --border-glass: rgba(94, 234, 212, 0.22);
+      --border-gold: rgba(245, 158, 11, 0.4);
+
+      --accent-cyan: #38bdf8;
+      --accent-teal: #2dd4bf;
+      --accent-emerald: #34d399;
+      --accent-amber: #f59e0b;
+      --accent-gold: #fbbf24;
+      --accent-rose: #fb7185;
+      --accent-purple: #c084fc;
+
+      --text-main: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      --font-display: "Orbitron", -apple-system, sans-serif;
+
+      --line: rgba(148, 163, 184, 0.18);
+      --grid: rgba(148, 163, 184, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(180deg, #06101f 0%, var(--bg-space) 46%, #0b0714 100%) fixed;
+      color: var(--text-main);
+      font: 15px/1.55 var(--font-main);
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 40px;
+    }
+
+    /* фон: терминальная сетка с фокусом кверху + дрейфующие glow-пятна (палитра дашборда) */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 44px 44px;
+      -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 25%, transparent 92%);
+      mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 25%, transparent 92%);
+    }
+    .glow { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; }
+    .g1 { top: -220px; right: -160px; width: 700px; height: 700px; background: radial-gradient(circle, rgba(56, 189, 248, 0.14), transparent 62%); animation: drift1 26s ease-in-out infinite alternate; }
+    .g2 { top: 480px; left: -300px; width: 740px; height: 740px; background: radial-gradient(circle, rgba(52, 211, 153, 0.12), transparent 62%); animation: drift2 30s ease-in-out infinite alternate; }
+    .g3 { bottom: -260px; right: 3%; width: 700px; height: 700px; background: radial-gradient(circle, rgba(192, 132, 252, 0.12), transparent 62%); animation: drift3 27s ease-in-out infinite alternate; }
+    @keyframes drift1 { to { transform: translate(-70px, 50px) scale(1.08); } }
+    @keyframes drift2 { to { transform: translate(60px, -45px) scale(1.1); } }
+    @keyframes drift3 { to { transform: translate(-55px, -60px) scale(1.06); } }
+
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+    a { color: var(--accent-cyan); text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* ======================= ШАПКА ======================= */
+    .fw-head {
+      display: flex; align-items: flex-end; gap: 22px; flex-wrap: wrap;
+      padding: 30px 0 18px;
+    }
+    .fw-head::after { content: none; }
+    .fw-back {
+      font: 600 12px/1 var(--font-mono); letter-spacing: 0.05em;
+      color: var(--text-muted); border: 1px solid var(--line); border-radius: 6px;
+      padding: 9px 13px; transition: color .15s, border-color .15s;
+      white-space: nowrap;
+    }
+    .fw-back:hover { color: var(--accent-cyan); border-color: rgba(56, 189, 248, 0.6); }
+    .fw-title-group { flex: 1; min-width: 320px; }
+    .fw-kicker {
+      color: var(--accent-teal); font: 500 11px/1 var(--font-mono);
+      letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 9px;
+    }
+    .fw-kicker::before { content: '$ '; color: var(--accent-emerald); font-weight: 700; }
+    h1 {
+      font-family: var(--font-display); font-size: 25px; font-weight: 700;
+      letter-spacing: 0.04em; line-height: 1.2; color: var(--text-main);
+    }
+    h1 .h1-soft { color: var(--text-muted); font-weight: 500; font-size: 0.72em; }
+    h1 .h1-soft::before { content: ' · '; color: var(--accent-gold); }
+    .fw-badge {
+      display: inline-flex; align-items: center; gap: 7px; margin-top: 10px;
+      font: 600 11px/1 var(--font-mono); letter-spacing: 0.08em;
+      color: var(--accent-gold); border: 1px solid var(--border-gold);
+      background: rgba(245, 158, 11, 0.08); border-radius: 20px; padding: 6px 12px;
+    }
+    .fw-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-gold); animation: pulse 2s infinite; }
+    @keyframes pulse { 50% { opacity: 0.3; } }
+
+    /* статус-полоса: живые счётчики */
+    .fw-status { display: flex; flex-direction: column; gap: 9px; min-width: 250px; }
+    .fw-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .chip {
+      font: 600 11px/1 var(--font-mono); letter-spacing: 0.06em;
+      color: var(--text-secondary); border: 1px solid var(--line);
+      background: var(--bg-glass); border-radius: 6px; padding: 7px 11px; white-space: nowrap;
+    }
+    .chip b { color: var(--accent-cyan); font-weight: 700; }
+    .chip .live { color: var(--accent-emerald); }
+    .chip .live::before { content: '●'; font-size: 8px; margin-right: 6px; animation: pulse 2s infinite; }
+    .fw-progress { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+    .fw-progress .plabel { font: 600 10px/1 var(--font-mono); letter-spacing: 0.12em; color: var(--text-muted); text-transform: uppercase; }
+    .fw-bar { position: relative; width: 190px; height: 6px; border-radius: 4px; background: rgba(148, 163, 184, 0.15); overflow: hidden; }
+    .fw-bar i {
+      position: absolute; inset: 0 auto 0 0; width: 0;
+      background: linear-gradient(90deg, var(--accent-emerald), var(--accent-cyan));
+      transition: width .5s cubic-bezier(.2, .8, .3, 1);
+    }
+    .fw-progress .pval { font: 700 13px/1 var(--font-mono); color: var(--accent-emerald); min-width: 44px; text-align: right; }
+
+    /* ======================= СЕТКА ЗОН ======================= */
+    .fw-grid {
+      display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      gap: 18px; align-items: start; margin-top: 10px;
+    }
+    .panel {
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+      padding: 18px 20px 20px;
+      position: relative;
+      animation: rise .5s ease both;
+    }
+    .panel:nth-child(2) { animation-delay: .08s; }
+    .panel:nth-child(3) { animation-delay: .16s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .panel-checklist { grid-column: 1; grid-row: 1; }
+    .panel-journal { grid-column: 2; grid-row: 1 / span 2; }
+    .panel-plan { grid-column: 1 / -1; grid-row: 2; }
+
+    .p-head {
+      display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+      padding-bottom: 11px; margin-bottom: 16px; position: relative;
+    }
+    .p-head::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.5), rgba(56, 189, 248, 0.3) 45%, transparent 85%);
+    }
+    .p-cmd { font: 600 13px/1 var(--font-mono); letter-spacing: 0.02em; color: var(--text-main); }
+    .p-cmd .pr { color: var(--accent-emerald); font-weight: 700; }
+    .p-note { color: var(--text-muted); font: 11px/1 var(--font-mono); margin-left: auto; text-align: right; }
+
+    /* ======================= ЧЕК-ЛИСТ ======================= */
+    .cl-sec { margin-bottom: 16px; }
+    .cl-sec:last-of-type { margin-bottom: 12px; }
+    .cl-sec-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .cl-sec-title { font: 700 12px/1 var(--font-mono); letter-spacing: 0.1em; }
+    .cl-sec-hint { font: 10.5px/1.4 var(--font-mono); color: var(--text-muted); }
+    .cl-count { margin-left: auto; font: 700 11px/1 var(--font-mono); }
+    .cl-bar { height: 4px; border-radius: 3px; background: rgba(148, 163, 184, 0.14); overflow: hidden; margin-bottom: 9px; }
+    .cl-bar i { display: block; height: 100%; width: 0; border-radius: 3px; transition: width .4s ease; }
+    .cl-items { display: grid; gap: 4px; }
+    .cl-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 7px 10px; border-radius: 8px; border: 1px solid transparent;
+      transition: background .15s, border-color .15s;
+    }
+    .cl-item:hover { background: rgba(56, 189, 248, 0.06); border-color: rgba(56, 189, 248, 0.18); }
+    .cl-item input {
+      appearance: none; -webkit-appearance: none; flex: none;
+      width: 16px; height: 16px; margin-top: 2px; border-radius: 4px;
+      border: 1.5px solid rgba(148, 163, 184, 0.5); background: rgba(3, 7, 18, 0.5);
+      display: grid; place-content: center; transition: border-color .15s, background .15s;
+    }
+    .cl-item input:checked { border-color: transparent; }
+    .cl-item input:checked::before {
+      content: '✓'; font: 700 11px/1 var(--font-mono); color: #05130c;
+    }
+    .cl-item span { font-size: 13.5px; color: var(--text-secondary); transition: color .15s; }
+    .cl-item.done span { color: var(--text-muted); text-decoration: line-through; text-decoration-color: rgba(148, 163, 184, 0.55); }
+    .cl-item.done { opacity: 0.8; }
+
+    .cl-alert {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px;
+    }
+    .cl-flag {
+      border: 1px solid rgba(251, 113, 133, 0.35); background: rgba(251, 113, 133, 0.06);
+      border-radius: 10px; padding: 11px 13px;
+    }
+    .cl-flag h4 { font: 700 10.5px/1 var(--font-mono); letter-spacing: 0.12em; color: var(--accent-rose); margin-bottom: 7px; }
+    .cl-flag ul { list-style: none; display: grid; gap: 5px; }
+    .cl-flag li { font-size: 12px; color: var(--text-secondary); padding-left: 16px; position: relative; }
+    .cl-flag li::before { content: '▸'; position: absolute; left: 2px; color: var(--accent-rose); }
+    .cl-flag.hygiene { border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.05); }
+    .cl-flag.hygiene h4 { color: var(--accent-amber); }
+    .cl-flag.hygiene li::before { color: var(--accent-amber); }
+
+    .cl-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+    .cl-foot .rule { font: 11px/1.5 var(--font-mono); color: var(--text-muted); flex: 1; }
+    .cl-foot .rule b { color: var(--accent-teal); font-weight: 600; }
+
+    /* кнопки */
+    .btn {
+      font: 700 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase;
+      border-radius: 7px; padding: 10px 15px; border: 1px solid transparent;
+      transition: transform .12s, box-shadow .15s, background .15s, border-color .15s, color .15s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-emerald), var(--accent-teal));
+      color: #04120b; box-shadow: 0 4px 18px rgba(52, 211, 153, 0.25);
+    }
+    .btn-primary:hover { box-shadow: 0 6px 24px rgba(52, 211, 153, 0.4); }
+    .btn-ghost { background: transparent; border-color: var(--line); color: var(--text-secondary); }
+    .btn-ghost:hover { border-color: rgba(56, 189, 248, 0.6); color: var(--accent-cyan); }
+    .btn-danger { background: transparent; border-color: rgba(251, 113, 133, 0.4); color: var(--accent-rose); }
+    .btn-danger:hover { background: rgba(251, 113, 133, 0.08); border-color: var(--accent-rose); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ======================= ДНЕВНИК ======================= */
+    .j-form { display: grid; gap: 10px; }
+    .j-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: start; }
+    .j-row label {
+      font: 600 11px/1.6 var(--font-mono); letter-spacing: 0.06em;
+      color: var(--text-muted); text-transform: uppercase; padding-top: 9px;
+    }
+    .j-row label em { color: var(--accent-cyan); font-style: normal; }
+    .j-row input[type="text"], .j-row input[type="date"], .j-row textarea {
+      width: 100%; background: rgba(3, 7, 18, 0.55); border: 1px solid var(--line);
+      border-radius: 7px; color: var(--text-main); font: 13.5px/1.45 var(--font-main);
+      padding: 8px 11px; transition: border-color .15s, box-shadow .15s;
+    }
+    .j-row textarea { resize: vertical; min-height: 46px; }
+    .j-row input:focus, .j-row textarea:focus {
+      outline: none; border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+    }
+    .j-row input.err, .j-row textarea.err { border-color: rgba(251, 113, 133, 0.7); box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.12); }
+
+    .mood-chips { display: flex; gap: 8px; padding-top: 5px; flex-wrap: wrap; }
+    .mood {
+      font: 600 12.5px/1 var(--font-main); border-radius: 20px; padding: 8px 14px;
+      border: 1px solid var(--line); background: rgba(3, 7, 18, 0.5); color: var(--text-secondary);
+      transition: border-color .15s, background .15s, color .15s, transform .12s;
+    }
+    .mood:hover { transform: translateY(-1px); }
+    .mood.on[data-mood="fire"] { border-color: var(--accent-emerald); background: rgba(52, 211, 153, 0.12); color: var(--accent-emerald); }
+    .mood.on[data-mood="meh"] { border-color: var(--accent-amber); background: rgba(245, 158, 11, 0.12); color: var(--accent-amber); }
+    .mood.on[data-mood="heavy"] { border-color: var(--accent-rose); background: rgba(251, 113, 133, 0.12); color: var(--accent-rose); }
+    .mood-err { font: 11px/1 var(--font-mono); color: var(--accent-rose); align-self: center; display: none; }
+    .mood-err.show { display: inline; }
+
+    .j-actions { display: flex; gap: 10px; align-items: center; margin-top: 2px; flex-wrap: wrap; }
+    .j-hint { font: 11px/1.4 var(--font-mono); color: var(--text-muted); }
+    .j-hint.ok { color: var(--accent-emerald); }
+
+    .j-list-title {
+      font: 700 11px/1 var(--font-mono); letter-spacing: 0.12em; color: var(--text-muted);
+      text-transform: uppercase; margin: 18px 0 9px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .j-list-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+    .j-list { display: grid; gap: 8px; max-height: 330px; overflow-y: auto; padding-right: 4px; }
+    .j-list::-webkit-scrollbar { width: 6px; }
+    .j-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 3px; }
+    .j-empty { font: 12px/1.6 var(--font-mono); color: var(--text-muted); border: 1px dashed var(--line); border-radius: 8px; padding: 14px; text-align: center; }
+    .j-card {
+      position: relative; border: 1px solid var(--line); border-left: 3px solid var(--accent-emerald);
+      background: var(--bg-glass-card); border-radius: 8px; padding: 10px 30px 10px 13px;
+      animation: rise .3s ease both;
+    }
+    .j-card[data-mood="meh"] { border-left-color: var(--accent-amber); }
+    .j-card[data-mood="heavy"] { border-left-color: var(--accent-rose); }
+    .j-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .j-card-date { font: 700 12px/1 var(--font-mono); color: var(--accent-cyan); }
+    .j-card-mood { font-size: 12px; color: var(--text-muted); }
+    .j-del {
+      position: absolute; top: 7px; right: 7px; width: 20px; height: 20px;
+      border-radius: 5px; border: 1px solid transparent; background: transparent;
+      color: var(--text-muted); font: 700 12px/1 var(--font-mono);
+    }
+    .j-del:hover { color: var(--accent-rose); border-color: rgba(251, 113, 133, 0.5); background: rgba(251, 113, 133, 0.08); }
+    .j-card-body { font-size: 12.5px; color: var(--text-secondary); display: grid; gap: 2px; }
+    .j-card-body b { color: var(--text-muted); font-weight: 600; }
+
+    /* ======================= ПЛАН 30 ДНЕЙ ======================= */
+    .plan-principles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pr-chip {
+      font: 500 11.5px/1.3 var(--font-mono); color: var(--accent-purple);
+      border: 1px solid rgba(192, 132, 252, 0.35); background: rgba(192, 132, 252, 0.07);
+      border-radius: 20px; padding: 6px 13px;
+    }
+    .plan-cards { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding-top: 6px; }
+    .plan-cards::before {
+      content: ''; position: absolute; top: 6px; left: 2%; right: 2%; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--line) 10%, var(--line) 90%, transparent);
+    }
+    .m-card {
+      position: relative; cursor: pointer; user-select: none;
+      border: 1px solid var(--line); background: var(--bg-glass-card); border-radius: 10px;
+      padding: 13px 14px 13px; transition: transform .15s, border-color .15s, box-shadow .15s;
+    }
+    .m-card::before { /* узел на шине 30 дней */
+      content: ''; position: absolute; top: -10px; left: 16px; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--bg-space); border: 2px solid var(--text-muted);
+      transition: border-color .2s, background .2s;
+    }
+    .m-card:hover { transform: translateY(-3px); border-color: rgba(56, 189, 248, 0.55); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); }
+    .m-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .m-tag { font: 700 10px/1 var(--font-mono); letter-spacing: 0.12em; color: var(--accent-cyan); }
+    .m-check {
+      appearance: none; -webkit-appearance: none; margin-left: auto; flex: none;
+      width: 17px; height: 17px; border-radius: 50%;
+      border: 1.5px solid rgba(148, 163, 184, 0.5); background: rgba(3, 7, 18, 0.5);
+      display: grid; place-content: center; transition: border-color .15s, background .15s;
+      cursor: pointer;
+    }
+    .m-card.done::before { border-color: var(--accent-emerald); background: var(--accent-emerald); }
+    .m-card.done .m-check { border-color: var(--accent-emerald); background: var(--accent-emerald); }
+    .m-card.done .m-check::before { content: '✓'; font: 700 10px/1 var(--font-mono); color: #05130c; }
+    .m-card.done .m-title { color: var(--text-muted); text-decoration: line-through; text-decoration-color: rgba(148, 163, 184, 0.5); }
+    .m-title { font: 600 13.5px/1.35 var(--font-main); color: var(--text-main); margin-bottom: 6px; }
+    .m-note { font-size: 11.5px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 8px; }
+    .m-pr { font: 10.5px/1.4 var(--font-mono); color: var(--accent-purple); }
+
+    /* ======================= ПОДВАЛ ======================= */
+    .fw-foot {
+      margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line);
+      display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+      font: 11px/1.6 var(--font-mono); color: var(--text-muted);
+    }
+    .fw-foot .sep { opacity: 0.4; }
+    .fw-foot a { color: var(--accent-teal); }
+
+    @media (max-width: 1080px) {
+      .fw-grid { grid-template-columns: 1fr; }
+      .panel-checklist { grid-column: 1; grid-row: auto; }
+      .panel-journal { grid-column: 1; grid-row: auto; }
+      .panel-plan { grid-column: 1; grid-row: auto; }
+      .plan-cards { grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); }
+      .plan-cards::before { display: none; }
+      .m-card::before { display: none; }
+      .fw-status { min-width: 0; width: 100%; }
+      .fw-chips, .fw-progress { justify-content: flex-start; }
+    }
+    @media (max-width: 640px) {
+      .j-row { grid-template-columns: 1fr; gap: 4px; }
+      .j-row label { padding-top: 0; }
+      .cl-alert { grid-template-columns: 1fr; }
+      h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="glow g1"></div>
+  <div class="glow g2"></div>
+  <div class="glow g3"></div>
+
+  <div class="wrap">
+
+    <!-- ШАПКА: название + бейдж приватного контура + живые счётчики -->
+    <header class="fw-head">
+      <a class="fw-back" href="index.html" title="Вернуться к карте поместья">← КАРТА</a>
+      <div class="fw-title-group">
+        <div class="fw-kicker">operations --scope=day1..day30 --contour=private</div>
+        <h1>ПЕРВАЯ НЕДЕЛЯ<span class="h1-soft">операционная</span></h1>
+        <span class="fw-badge"><span class="dot"></span>ПРИВАТНЫЙ КОНТУР · локальный дашборд, не витрина</span>
+      </div>
+      <div class="fw-status">
+        <div class="fw-progress">
+          <span class="plabel">готовность</span>
+          <div class="fw-bar"><i id="total-bar"></i></div>
+          <span class="pval" id="total-val">0%</span>
+        </div>
+        <div class="fw-chips">
+          <span class="chip"><span class="live"></span><span id="chip-clock">--:--:--</span></span>
+          <span class="chip">ЧЕК-ЛИСТ <b id="chip-checks">0/18</b></span>
+          <span class="chip">ВЕХИ <b id="chip-milestones">0/5</b></span>
+          <span class="chip">ЗАПИСИ <b id="chip-journal">0</b></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="fw-grid">
+
+      <!-- ЗОНА A: ЧЕК-ЛИСТ ПО -->
+      <section class="panel panel-checklist">
+        <div class="p-head">
+          <span class="p-cmd"><span class="pr">$</span> checklist --scope=software</span>
+          <span class="p-note">источник: first-day-software.md · ядро в день 1, остальное — по плану</span>
+        </div>
+        <div id="checklist-root"><!-- секции рендерит JS --></div>
+        <div class="cl-alert">
+          <div class="cl-flag">
+            <h4>НЕ СТАВИТЬ / НЕ ДЕЛАТЬ</h4>
+            <ul>
+              <li>Личные скраперы, боты, торренты, пиратское — контуры разделяем</li>
+              <li>Личные ssh-ключи — не тащить: новый ed25519 под работу</li>
+              <li>Личный VPN — сначала политика ИТ (UZ + корпоративная сеть — вопрос щекотливый)</li>
+            </ul>
+          </div>
+          <div class="cl-flag hygiene">
+            <h4>ГИГИЕНА ПЕРВОГО ДНЯ</h4>
+            <ul>
+              <li>Рабочие секреты — только в пароль-менеджер/окружение работы</li>
+              <li>git-конфиг: рабочие name/email глобально, личные — не глобально</li>
+              <li>Дневник дня — 5 строк вечером (форма справа →)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="cl-foot">
+          <span class="rule">Всё, что спорит с ИТ-политикой, — сразу через ИТ, не через <b>«а можно я сам»</b>.</span>
+          <button class="btn btn-danger" id="checks-reset" type="button">сбросить</button>
+        </div>
+      </section>
+
+      <!-- ЗОНА C: ПЛАН 30 ДНЕЙ (в сетке — вторая строка слева, ниже чек-листа) -->
+      <section class="panel panel-plan">
+        <div class="p-head">
+          <span class="p-cmd"><span class="pr">$</span> plan --days=30 --format=milestones</span>
+          <span class="p-note">клик по карточке = отметка вехи · состояние в браузере</span>
+        </div>
+        <div class="plan-principles">
+          <span class="pr-chip">«у каждой глупости есть причина-пенсия»</span>
+          <span class="pr-chip">«вопрос → метрика → инструмент последним»</span>
+          <span class="pr-chip">«внедрять через владельца области»</span>
+        </div>
+        <div class="plan-cards" id="plan-root"><!-- вехи рендерит JS --></div>
+      </section>
+
+      <!-- ЗОНА Б: ДНЕВНИК ДНЯ (правая колонка на две строки) -->
+      <section class="panel panel-journal">
+        <div class="p-head">
+          <span class="p-cmd"><span class="pr">$</span> journal --entry=evening</span>
+          <span class="p-note">5 строк вечером — как в гигиене первого дня</span>
+        </div>
+        <form class="j-form" id="journal-form" novalidate>
+          <div class="j-row">
+            <label for="j-date">дата</label>
+            <input type="date" id="j-date" name="date">
+          </div>
+          <div class="j-row">
+            <label for="j-got"><em>понял</em></label>
+            <textarea id="j-got" name="got" rows="2" placeholder="Главное, что сегодня уложилось в голове"></textarea>
+          </div>
+          <div class="j-row">
+            <label for="j-helped">кто помог</label>
+            <input type="text" id="j-helped" name="helped" placeholder="Имя/роль — кто ответил на вопросы">
+          </div>
+          <div class="j-row">
+            <label for="j-unclear">не понял</label>
+            <input type="text" id="j-unclear" name="unclear" placeholder="Что осталось туманным — спросить завтра">
+          </div>
+          <div class="j-row">
+            <label for="j-idea">идея на потом</label>
+            <input type="text" id="j-idea" name="idea" placeholder="Не делать сейчас — записать в инбокс">
+          </div>
+          <div class="j-row">
+            <label>настроение</label>
+            <div>
+              <div class="mood-chips" id="mood-root">
+                <button type="button" class="mood" data-mood="fire">🔥 ок</button>
+                <button type="button" class="mood" data-mood="meh">😐 так</button>
+                <button type="button" class="mood" data-mood="heavy">🫠 тяжко</button>
+                <span class="mood-err" id="mood-err">выбери настроение</span>
+              </div>
+            </div>
+          </div>
+          <div class="j-actions">
+            <button class="btn btn-primary" type="submit">записать</button>
+            <button class="btn btn-ghost" type="button" id="journal-export">скачать всё .md</button>
+            <span class="j-hint" id="j-hint">запись остаётся в этом браузере (localStorage)</span>
+          </div>
+        </form>
+        <div class="j-list-title">последние записи · newest first</div>
+        <div class="j-list" id="journal-list"><!-- карточки рендерит JS --></div>
+      </section>
+
+    </main>
+
+    <footer class="fw-foot">
+      <span>данные только в localStorage браузера · никакого сервера и витрины</span>
+      <span class="sep">·</span>
+      <span>экспорт дневника — кнопкой «скачать всё .md»</span>
+      <span class="sep">·</span>
+      <a href="index.html">← карта поместья</a>
+      <span class="sep">·</span>
+      <span>eVo · приватный контур 127.0.0.1:8765</span>
+    </footer>
+  </div>
+
+  <script>
+  /* Первая неделя · операционная. Данные — только localStorage:
+     firstweek-checks (чек-лист), firstweek-journal (дневник), firstweek-milestones (вехи). */
+  (function () {
+    'use strict';
+
+    var K_CHECKS = 'firstweek-checks';
+    var K_JOURNAL = 'firstweek-journal';
+    var K_MILESTONES = 'firstweek-milestones';
+
+    function lsGet(key, fallback) {
+      try {
+        var raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) { return fallback; }
+    }
+    function lsSet(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* приватный режим — переживём */ }
+    }
+    function esc(text) {
+      return String(text).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+    function todayStr() {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    /* ======================= ЗОНА A: ЧЕК-ЛИСТ ПО ======================= */
+    var CHECK_SECTIONS = [
+      {
+        id: 'core', title: 'ЯДРО — ДЕНЬ 1', hint: 'ставить самому, не спрашивая',
+        color: 'var(--accent-emerald)', items: [
+          'Браузер + ОТДЕЛЬНЫЙ рабочий профиль (личные куки/аккаунты не смешивать)',
+          'uBlock Origin в рабочий профиль',
+          'Пароль-менеджер (Bitwarden/1Password или корпоративный) + MFA на телефон',
+          'Git for Windows → сразу git config --global user.name/user.email (РАБОЧИЙ email!)',
+          'VS Code (настройки с чистого листа, не тащить личный sync)',
+          'Windows Terminal (если Windows)',
+          'Obsidian или папка markdown: имена/роли, системы/доступы, аббревиатуры + дневник дня',
+          '7-Zip, Everything, Notepad++'
+        ]
+      },
+      {
+        id: 'week', title: 'ПЕРВАЯ НЕДЕЛЯ', hint: 'спросить ИТ до установки',
+        color: 'var(--accent-cyan)', items: [
+          'WSL2 + Ubuntu (против — Git Bash покрывает 80%)',
+          'Python через uv + pipx',
+          'Docker: Desktop (лицензия?) или docker в WSL2 (бесплатный путь)',
+          'Bruno вместо Postman (коллекции локально, секреты не в облаке)',
+          'DBeaver',
+          'k9s + kubectl (если k8s); terraform/opentofu (если IaC)',
+          'PowerToys',
+          'Sysinternals (Process Explorer, Procmon) — для Windows-инфра'
+        ]
+      },
+      {
+        id: 'later', title: 'ПО МЕРЕ НАДОБНОСТИ', hint: 'когда реально понадобится',
+        color: 'var(--accent-amber)', items: [
+          'Node.js LTS — под реальные задачи',
+          'Wireshark / nmap — ТОЛЬКО с явной санкцией руководителя (сканеры с личного ноута в чужой сети = красный флаг для ИТ)'
+        ]
+      }
+    ];
+
+    var checks = lsGet(K_CHECKS, {});
+
+    function renderChecklist() {
+      var root = document.getElementById('checklist-root');
+      root.innerHTML = CHECK_SECTIONS.map(function (sec) {
+        var items = sec.items.map(function (text, i) {
+          var key = sec.id + '-' + i;
+          var done = !!checks[key];
+          return '<label class="cl-item' + (done ? ' done' : '') + '" data-key="' + key + '">' +
+            '<input type="checkbox"' + (done ? ' checked' : '') + '>' +
+            '<span>' + esc(text) + '</span></label>';
+        }).join('');
+        return '<div class="cl-sec" data-sec="' + sec.id + '">' +
+          '<div class="cl-sec-head">' +
+            '<span class="cl-sec-title" style="color:' + sec.color + '">' + sec.title + '</span>' +
+            '<span class="cl-sec-hint">' + sec.hint + '</span>' +
+            '<span class="cl-count" id="count-' + sec.id + '" style="color:' + sec.color + '"></span>' +
+          '</div>' +
+          '<div class="cl-bar"><i id="bar-' + sec.id + '" style="background:linear-gradient(90deg,' + sec.color + ',var(--accent-teal))"></i></div>' +
+          '<div class="cl-items">' + items + '</div>' +
+        '</div>';
+      }).join('');
+
+      root.addEventListener('change', function (e) {
+        var label = e.target.closest('.cl-item');
+        if (!label) return;
+        checks[label.dataset.key] = e.target.checked;
+        if (!e.target.checked) delete checks[label.dataset.key];
+        label.classList.toggle('done', e.target.checked);
+        lsSet(K_CHECKS, checks);
+        updateCheckProgress();
+        updateTotals();
+      });
+
+      document.getElementById('checks-reset').addEventListener('click', function () {
+        if (!confirm('Сбросить все отметки чек-листа?')) return;
+        checks = {};
+        lsSet(K_CHECKS, checks);
+        root.querySelectorAll('.cl-item').forEach(function (label) {
+          label.classList.remove('done');
+          label.querySelector('input').checked = false;
+        });
+        updateCheckProgress();
+        updateTotals();
+      });
+
+      updateCheckProgress();
+    }
+
+    function updateCheckProgress() {
+      CHECK_SECTIONS.forEach(function (sec) {
+        var total = sec.items.length, done = 0;
+        sec.items.forEach(function (_, i) { if (checks[sec.id + '-' + i]) done++; });
+        var pct = total ? Math.round(done / total * 100) : 0;
+        document.getElementById('count-' + sec.id).textContent = done + '/' + total;
+        document.getElementById('bar-' + sec.id).style.width = pct + '%';
+      });
+    }
+
+    /* ======================= ЗОНА Б: ДНЕВНИК ДНЯ ======================= */
+    var MOODS = {
+      fire:  { label: '🔥 ок',     md: '🔥 ок' },
+      meh:   { label: '😐 так',    md: '😐 так' },
+      heavy: { label: '🫠 тяжко',  md: '🫠 тяжко' }
+    };
+    var journal = lsGet(K_JOURNAL, []);
+    if (!Array.isArray(journal)) journal = [];
+    var pickedMood = null;
+
+    function renderJournal() {
+      var list = document.getElementById('journal-list');
+      if (!journal.length) {
+        list.innerHTML = '<div class="j-empty">Записей пока нет.<br>Вечером — 5 строк: что понял / кто помог / что не понял / идея на потом / настроение.</div>';
+        return;
+      }
+      var sorted = journal.slice().sort(function (a, b) { return b.id - a.id; });
+      list.innerHTML = sorted.map(function (entry) {
+        var mood = MOODS[entry.mood] || { label: '—' };
+        return '<div class="j-card" data-mood="' + esc(entry.mood || '') + '">' +
+          '<button class="j-del" type="button" data-del="' + entry.id + '" title="Удалить запись">×</button>' +
+          '<div class="j-card-head">' +
+            '<span class="j-card-date">' + esc(entry.date) + '</span>' +
+            '<span class="j-card-mood">' + mood.label + '</span>' +
+          '</div>' +
+          '<div class="j-card-body">' +
+            (entry.got ? '<span><b>понял:</b> ' + esc(entry.got) + '</span>' : '') +
+            (entry.helped ? '<span><b>кто помог:</b> ' + esc(entry.helped) + '</span>' : '') +
+            (entry.unclear ? '<span><b>не понял:</b> ' + esc(entry.unclear) + '</span>' : '') +
+            (entry.idea ? '<span><b>идея на потом:</b> ' + esc(entry.idea) + '</span>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function flashHint(text, ok) {
+      var hint = document.getElementById('j-hint');
+      hint.textContent = text;
+      hint.classList.toggle('ok', !!ok);
+      clearTimeout(flashHint._t);
+      flashHint._t = setTimeout(function () {
+        hint.textContent = 'запись остаётся в этом браузере (localStorage)';
+        hint.classList.remove('ok');
+      }, 3500);
+    }
+
+    function initJournal() {
+      var form = document.getElementById('journal-form');
+      var dateInput = document.getElementById('j-date');
+      dateInput.value = todayStr();
+
+      document.getElementById('mood-root').addEventListener('click', function (e) {
+        var chip = e.target.closest('.mood');
+        if (!chip) return;
+        pickedMood = chip.dataset.mood;
+        document.querySelectorAll('.mood').forEach(function (m) { m.classList.toggle('on', m === chip); });
+        document.getElementById('mood-err').classList.remove('show');
+      });
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var gotEl = document.getElementById('j-got');
+        var moodErr = document.getElementById('mood-err');
+        var valid = true;
+        gotEl.classList.remove('err');
+        if (!gotEl.value.trim()) { gotEl.classList.add('err'); valid = false; }
+        if (!pickedMood) { moodErr.classList.add('show'); valid = false; }
+        if (!valid) return;
+
+        journal.push({
+          id: Date.now(),
+          date: dateInput.value || todayStr(),
+          got: gotEl.value.trim(),
+          helped: document.getElementById('j-helped').value.trim(),
+          unclear: document.getElementById('j-unclear').value.trim(),
+          idea: document.getElementById('j-idea').value.trim(),
+          mood: pickedMood
+        });
+        lsSet(K_JOURNAL, journal);
+        form.reset();
+        dateInput.value = todayStr();
+        pickedMood = null;
+        document.querySelectorAll('.mood').forEach(function (m) { m.classList.remove('on'); });
+        renderJournal();
+        updateTotals();
+        flashHint('✓ записано: ' + dateInput.value, true);
+      });
+
+      document.getElementById('journal-list').addEventListener('click', function (e) {
+        var btn = e.target.closest('.j-del');
+        if (!btn) return;
+        var id = Number(btn.dataset.del);
+        var entry = journal.filter(function (j) { return j.id === id; })[0];
+        if (!entry) return;
+        if (!confirm('Удалить запись за ' + entry.date + '?')) return;
+        journal = journal.filter(function (j) { return j.id !== id; });
+        lsSet(K_JOURNAL, journal);
+        renderJournal();
+        updateTotals();
+      });
+
+      document.getElementById('journal-export').addEventListener('click', function () {
+        if (!journal.length) { flashHint('экспортировать пока нечего — сначала запиши день'); return; }
+        var now = new Date();
+        var stamp = todayStr() + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        var sorted = journal.slice().sort(function (a, b) { return a.id - b.id; }); // в файле — хронология
+        var md = '# Дневник первой недели\n\n' +
+          'Экспорт из приватного дашборда eVo («Первая неделя · операционная»), ' + stamp + ' · записей: ' + sorted.length + '\n\n---\n\n';
+        sorted.forEach(function (entry) {
+          var mood = MOODS[entry.mood] || { md: '—' };
+          md += '## ' + entry.date + ' — ' + mood.md + '\n' +
+            '- **Понял:** ' + (entry.got || '—') + '\n' +
+            '- **Кто помог:** ' + (entry.helped || '—') + '\n' +
+            '- **Не понял:** ' + (entry.unclear || '—') + '\n' +
+            '- **Идея на потом:** ' + (entry.idea || '—') + '\n\n';
+        });
+        var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'first-week-journal.md';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        flashHint('✓ скачано: first-week-journal.md', true);
+      });
+
+      renderJournal();
+    }
+
+    /* ======================= ЗОНА C: ПЛАН 30 ДНЕЙ ======================= */
+    var MILESTONES = [
+      { id: 'd1', tag: 'ДЕНЬ 1', title: 'Карта, не подвиг',
+        note: 'Осмотреться и записать: имена/роли, системы, аббревиатуры. Ничего не ломать и ничего не героизировать.',
+        pr: 'у каждой глупости есть причина-пенсия' },
+      { id: 'w1', tag: 'НЕДЕЛЯ 1', title: 'Инбокс + ежевечерний дневник',
+        note: 'Все вопросы — в один инбокс, вечером — 5 строк дневника. Спрашивать у владельцев областей, не гадать.',
+        pr: 'внедрять через владельца области' },
+      { id: 'w2', tag: 'НЕДЕЛЯ 2', title: '1–2 быстрых победы',
+        note: 'Мелкая боль → закрыть за час-два. Сначала вопрос, потом метрика, инструмент — последним.',
+        pr: 'вопрос → метрика → инструмент последним' },
+      { id: 'w34', tag: 'НЕДЕЛЯ 3–4', title: 'Первая проба с метрикой',
+        note: 'Один маленький процесс довести до измеримого «до/после» — и отдать владельцу области.',
+        pr: 'вопрос → метрика → инструмент последним' },
+      { id: 'd30', tag: '30 ДНЕЙ', title: 'Короткий отчёт руководителю',
+        note: 'Полстраницы: что понял, что сделал, что предлагаю дальше. Факты вместо пафоса.',
+        pr: 'карта, не подвиг — и на 30-й день тоже' }
+    ];
+    var milestones = lsGet(K_MILESTONES, {});
+
+    function renderPlan() {
+      var root = document.getElementById('plan-root');
+      root.innerHTML = MILESTONES.map(function (m) {
+        var done = !!milestones[m.id];
+        return '<div class="m-card' + (done ? ' done' : '') + '" data-mid="' + m.id + '" role="checkbox" aria-checked="' + done + '" tabindex="0">' +
+          '<div class="m-head">' +
+            '<span class="m-tag">' + m.tag + '</span>' +
+            '<input class="m-check" type="checkbox" tabindex="-1"' + (done ? ' checked' : '') + '>' +
+          '</div>' +
+          '<div class="m-title">' + esc(m.title) + '</div>' +
+          '<div class="m-note">' + esc(m.note) + '</div>' +
+          '<div class="m-pr">«' + esc(m.pr) + '»</div>' +
+        '</div>';
+      }).join('');
+
+      function toggle(card) {
+        var id = card.dataset.mid;
+        milestones[id] = !milestones[id];
+        if (!milestones[id]) delete milestones[id];
+        lsSet(K_MILESTONES, milestones);
+        card.classList.toggle('done', !!milestones[id]);
+        card.setAttribute('aria-checked', String(!!milestones[id]));
+        card.querySelector('.m-check').checked = !!milestones[id];
+        updateTotals();
+      }
+      root.addEventListener('click', function (e) {
+        var card = e.target.closest('.m-card');
+        if (card) toggle(card);
+      });
+      root.addEventListener('keydown', function (e) {
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        var card = e.target.closest('.m-card');
+        if (card) { e.preventDefault(); toggle(card); }
+      });
+    }
+
+    /* ======================= СЧЁТЧИКИ ШАПКИ + ЧАСЫ ======================= */
+    function updateTotals() {
+      var checkTotal = 0, checkDone = 0;
+      CHECK_SECTIONS.forEach(function (sec) {
+        checkTotal += sec.items.length;
+        sec.items.forEach(function (_, i) { if (checks[sec.id + '-' + i]) checkDone++; });
+      });
+      var msDone = MILESTONES.filter(function (m) { return milestones[m.id]; }).length;
+      var pct = Math.round((checkDone + msDone) / (checkTotal + MILESTONES.length) * 100);
+      document.getElementById('chip-checks').textContent = checkDone + '/' + checkTotal;
+      document.getElementById('chip-milestones').textContent = msDone + '/' + MILESTONES.length;
+      document.getElementById('chip-journal').textContent = journal.length;
+      document.getElementById('total-bar').style.width = pct + '%';
+      document.getElementById('total-val').textContent = pct + '%';
+    }
+
+    function tickClock() {
+      var d = new Date();
+      document.getElementById('chip-clock').textContent =
+        String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+    }
+
+    /* ======================= СТАРТ ======================= */
+    renderChecklist();
+    renderPlan();
+    initJournal();
+    updateTotals();
+    tickClock();
+    setInterval(tickClock, 1000);
+  })();
+  </script>
+</body>
+</html>
