@@ -225,6 +225,78 @@ def pentest_round_detail(round_id: str):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+PENTEST_ARENA_PATH = PENTEST_JOURNAL_DIR / "arena.json"
+PENTEST_TUNNEL_PORTS = (8080, 8081)
+
+
+def pentest_arena():
+    """Арена (мишени/брифинг/шпаргалка) — статичный JSON рядом с журналом."""
+    try:
+        return json.loads(PENTEST_ARENA_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def pentest_port_probe(port: int, timeout: float = 1.5) -> bool:
+    """Жива ли локальная цель (туннель+сервис) — TCP-проба без HTTP."""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def pentest_status():
+    """Светофор арены: туннель/мишени живы? + брифинг активного раунда."""
+    arena = pentest_arena()
+    if arena is None:
+        return {"ok": False, "error": "arena.json не найден в PentestJournal."}
+    ports = arena.get("tunnel_ports") or list(PENTEST_TUNNEL_PORTS)
+    probes = {str(p): pentest_port_probe(p) for p in ports}
+    targets = []
+    for t in arena.get("targets", []):
+        targets.append({
+            "id": t.get("id"),
+            "label": t.get("label"),
+            "url": t.get("url"),
+            "login_url": t.get("login_url"),
+            "creds": t.get("creds"),
+            "up": probes.get(str(t.get("port")), False),
+        })
+    return {
+        "ok": True,
+        "arena_name": arena.get("arena_name", ""),
+        "vm_note": arena.get("vm_note", ""),
+        "targets": targets,
+        "tunnel_up": any(probes.values()),
+        "briefing": arena.get("briefing", {}),
+    }
+
+
+def pentest_tunnel_up() -> dict:
+    """Поднять ssh-туннель к арене. Команда собирается из приватных координат
+    (Workspace/private/vars/cloud-vm.json, вне git) + arena.json — IP в код не кладётся."""
+    import subprocess
+    arena = pentest_arena()
+    if arena is None:
+        return {"ok": False, "error": "arena.json не найден."}
+    vars_path = ROOT / "Workspace" / "private" / "vars" / "cloud-vm.json"
+    try:
+        vm = json.loads(vars_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return {"ok": False, "error": f"Нет приватных координат ВМ: {error}"}
+    host, user = vm.get("vm_public_ip"), vm.get("vm_user", "daimak")
+    ssh_key = os.path.expanduser(vm.get("ssh_local_key", "~/.ssh/id_ed25519"))
+    if not host:
+        return {"ok": False, "error": "vm_public_ip не задан в cloud-vm.json."}
+    cmd = arena.get("tunnel_cmd", "").format(ssh_key=ssh_key, user=user, host=host)
+    subprocess.Popen(cmd, shell=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2.5)
+    probes = {str(p): pentest_port_probe(p) for p in (arena.get("tunnel_ports") or PENTEST_TUNNEL_PORTS)}
+    return {"ok": any(probes.values()), "probes": probes}
+
+
 # Реестр джобов (Л-3, Docs/DATA-FOUNDATION-PLAN-2026-11-04): API без UI-кнопок.
 JOBS_REGISTRY_PATH = ROOT / "tools" / "ops" / "jobs.json"
 JOBS_STATE_PATH = ROOT / "Workspace" / "logs" / "jobs_state.json"
@@ -725,6 +797,14 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 return
             self._send_json(200, {"file": report_file.name, "data": data})
             return
+        if request_path == "/api/sandbox/pentest/status":
+            # Полигон: светофор арены (туннель/мишени) + брифинг активного раунда.
+            try:
+                self._send_json(200, pentest_status())
+            except (OSError, ValueError, json.JSONDecodeError) as error:
+                logging.exception("Pentest arena status failed")
+                self._send_json(500, {"error": f"Не удалось собрать статус арены: {error}"})
+            return
         if request_path == "/api/sandbox/pentest/rounds":
             # Полигон (П-6): список раундов внутренних пентестов; read-only, данные вне git.
             try:
@@ -919,6 +999,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             "/api/holmes/run",
             "/api/watson/run",
             "/api/riskscan/run",
+            "/api/sandbox/pentest/tunnel",
         }
         if request_path.startswith("/api/internal/") and request_path not in body_routes | bodyless_routes:
             pass  # внутренний модуль: проходит whitelist ниже, делегируется после Origin-проверки
@@ -1285,6 +1366,15 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             except OSError as error:
                 logging.exception("Peer notes mark-read failed")
                 self._send_json(500, {"error": f"Не удалось отметить переписку прочитанной: {error}"})
+            return
+
+        if request_path == "/api/sandbox/pentest/tunnel":
+            # Полигон: поднять ssh-туннель к арене (фиксированная команда из приватных координат).
+            try:
+                self._send_json(200, pentest_tunnel_up())
+            except (OSError, ValueError, json.JSONDecodeError) as error:
+                logging.exception("Pentest tunnel up failed")
+                self._send_json(500, {"error": f"Не удалось поднять туннель: {error}"})
             return
 
         if request_path == "/api/ai-usage/ask-barrymore":

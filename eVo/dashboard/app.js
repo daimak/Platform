@@ -791,7 +791,7 @@ function initAiSandboxTabs() {
       if (panel) panel.hidden = !selected;
     });
     if (focus) selectedTab.focus();
-    if (selectedTab.id === "ai-sandbox-pentest-tab") loadPentestJournal();
+    if (selectedTab.id === "ai-sandbox-pentest-tab") { loadPentestJournal(); loadPentestArena(); }
   };
 
   tabs.forEach((tab, index) => {
@@ -808,6 +808,81 @@ function initAiSandboxTabs() {
       selectTab(tabs[nextIndex], true);
     });
   });
+}
+
+/**
+ * Полигон: «командный пункт» арены — светофор мишеней, туннель, брифинг раунда.
+ * Данные: GET /api/sandbox/pentest/status, POST /api/sandbox/pentest/tunnel.
+ */
+async function loadPentestArena() {
+  const el = document.getElementById("pentest-arena");
+  if (!el || el.dataset.loaded === "1") return;
+  el.dataset.loaded = "1";
+  el.innerHTML = '<div class="glass-panel"><p style="color:var(--text-muted);font-size:0.85rem;margin:0;">Смотрю строй арены…</p></div>';
+  try {
+    const response = await fetch("/api/sandbox/pentest/status");
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || response.status);
+    renderPentestArena(el, payload);
+  } catch (error) {
+    el.dataset.loaded = "";
+    el.innerHTML = `<div class="glass-panel"><p style="color:#fb7185;font-size:0.85rem;margin:0;">Не удалось собрать строй арены: ${escapeHtml(String(error))}</p></div>`;
+  }
+}
+
+function renderPentestArena(el, status) {
+  const esc = (v) => escapeHtml(v == null ? "" : String(v));
+  const dot = (up) => up ? '<span style="color:#34d399;">🟢</span>' : '<span style="color:var(--text-muted);">⚪</span>';
+  const targets = (status.targets || []).map((t) => `
+    <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:0.86rem;">
+      <span>${dot(t.up)}</span>
+      <b style="color:#e2e8f0;">${esc(t.label)}</b>
+      ${t.login_url ? `<a href="${esc(t.login_url)}" style="color:#7dd3fc;font-size:0.8rem;" target="_blank" rel="noopener">открыть</a>` : ""}
+      ${t.creds ? `<span style="color:var(--text-muted);font-size:0.76rem;">${esc(t.creds)}</span>` : ""}
+    </div>`).join("");
+  const brief = status.briefing || {};
+  const goals = (brief.goals || []).map((g) => `<li style="margin-bottom:4px;">${esc(g)}</li>`).join("");
+  el.innerHTML = `
+    <div class="glass-panel">
+      <div class="panel-label">СТРОЙ АРЕНЫ</div>
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">
+        <b style="color:#fff;">${esc(status.arena_name || "")}</b>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="pentest-tunnel-btn" class="btn-action-primary" style="font-size:0.78rem;padding:4px 12px;">⟴ Поднять туннель</button>
+          <button type="button" id="pentest-check-btn" class="btn-action-primary" style="font-size:0.78rem;padding:4px 12px;">⟳ Проверить</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px;">${targets}</div>
+      <p style="font-size:0.75rem;color:var(--text-muted);margin:8px 0 0;">${esc(status.vm_note || "")} Туннель: ${status.tunnel_up ? '<span style="color:#34d399;">🟢 жив</span>' : '<span style="color:#fb7185;">⚪ не поднят</span>'} · Консоль атак (плейбуки, E-058): ВМ 127.0.0.1:8788 — прокинь порт в туннель для локального доступа</p>
+    </div>
+    ${brief.round ? `<div class="glass-panel">
+      <div class="panel-label">АКТИВНЫЙ БРИФИНГ</div>
+      <b style="color:#fff;font-size:0.92rem;">${esc(brief.round)}</b>
+      <p style="color:var(--text-secondary);font-size:0.85rem;line-height:1.5;margin:6px 0;">${esc(brief.legend || "")}</p>
+      <ol style="color:var(--text-secondary);font-size:0.84rem;line-height:1.5;margin:4px 0 8px;padding-left:20px;">${goals}</ol>
+      <p style="font-size:0.78rem;color:#fbbf24;margin:0;">⚠ ${esc(brief.rules || "")}</p>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin:4px 0 0;">Финал: ${esc(brief.signal_end || "")}</p>
+    </div>` : ""}
+  `;
+  el.querySelectorAll("#pentest-check-btn").forEach((btn) => btn.addEventListener("click", () => {
+    el.dataset.loaded = "";
+    loadPentestArena();
+  }));
+  el.querySelectorAll("#pentest-tunnel-btn").forEach((btn) => btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = "Поднимаю…";
+    try {
+      const response = await fetch("/api/sandbox/pentest/tunnel", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const payload = await response.json();
+      btn.textContent = payload.ok ? "🟢 Готово" : "⚪ Не дотянулся";
+    } catch (error) {
+      btn.textContent = "Ошибка";
+    }
+    setTimeout(() => {
+      el.dataset.loaded = "";
+      loadPentestArena();
+    }, 1200);
+  }));
 }
 
 /**
@@ -2299,6 +2374,7 @@ function buildIslandContentHTML(islandKey, data, lang) {
           </div>
         </section>
         <section class="ai-sandbox-tab-panel" id="ai-sandbox-pentest" role="tabpanel" aria-labelledby="ai-sandbox-pentest-tab" tabindex="0" hidden>
+          <div id="pentest-arena"></div>
           <div class="glass-panel">
             <div class="panel-label">${data.pentestHeading || "ПОЛИГОН — ЖУРНАЛ ВНУТРЕННИХ ПЕНТЕСТОВ"}</div>
             <p style="color: var(--text-secondary); font-size: 0.86rem; line-height: 1.5; margin: 8px 0 0;">
