@@ -213,13 +213,17 @@ def tg_notify(rows, token, chat):
     lines = [f"🔥 {r['source']}: {r['title'][:80]}\n{r['url']}" for r in rows[:8]]
     text = "Новые заказы:\n\n" + "\n\n".join(lines)
     try:
-        requests.get(
+        r = requests.get(
             f"https://api.telegram.org/bot{token}/sendMessage",
             params={"chat_id": chat, "text": text[:4000], "disable_web_page_preview": "false"},
             timeout=10,
         )
+        if r.status_code != 200:
+            # тело ответа TG ошибку описывает, токен в URL не печатаем (секрет)
+            print(f"  [warn] TG-пуш не принят: HTTP {r.status_code}: {r.text[:200]}")
     except Exception as e:
-        print(f"  [warn] TG-пуш не ушёл: {e}")
+        # requests включает URL с токеном в текст исключения — редачим
+        print(f"  [warn] TG-пуш не ушёл: {type(e).__name__}: {str(e).replace(str(token), '***')}")
 
 
 def run_once(max_age_min, channels, tg_token=None, tg_chat=None, quiet_seen=False):
@@ -266,7 +270,11 @@ def main():
 
     if args.loop:
         while True:
-            run_once(args.max_age_min, channels, args.tg_token, args.tg_chat, quiet_seen=True)
+            # разовый сбой (занятый файл, упавшая запись) не должен убивать дежурство
+            try:
+                run_once(args.max_age_min, channels, args.tg_token, args.tg_chat, quiet_seen=True)
+            except Exception as e:
+                print(f"  [warn] прогон упал, дежурство продолжается: {type(e).__name__}: {e}")
             print(f"— сплю {args.loop} мин —")
             time.sleep(args.loop * 60)
     else:

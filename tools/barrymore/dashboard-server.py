@@ -207,8 +207,8 @@ def pentest_round_index():
                 "verdict_short": (data.get("verdict") or {}).get("short", ""),
                 "findings_count": len(data.get("findings") or []),
                 "max_severity": max(
-                    (f.get("severity", "low") for f in data.get("findings") or []),
-                    key=["low", "medium", "high", "critical"].index,
+                    (_pentest_norm_severity(f.get("severity", "low")) for f in data.get("findings") or []),
+                    key=PENTEST_SEV_ORDER.index,
                     default="low",
                 ),
             })
@@ -227,6 +227,13 @@ def pentest_round_detail(round_id: str):
 
 PENTEST_ARENA_PATH = PENTEST_JOURNAL_DIR / "arena.json"
 PENTEST_TUNNEL_PORTS = (8080, 8081)
+PENTEST_SEV_ORDER = ("low", "medium", "high", "critical")
+
+
+def _pentest_norm_severity(value) -> str:
+    """Unknown/чужой регистр severity не роняет список раундов (CWE-670: деградация вместо ValueError)."""
+    sev = str(value).lower()
+    return sev if sev in PENTEST_SEV_ORDER else "low"
 
 
 def pentest_arena():
@@ -289,7 +296,14 @@ def pentest_tunnel_up() -> dict:
     ssh_key = os.path.expanduser(vm.get("ssh_local_key", "~/.ssh/id_ed25519"))
     if not host:
         return {"ok": False, "error": "vm_public_ip не задан в cloud-vm.json."}
-    cmd = arena.get("tunnel_cmd", "").format(ssh_key=ssh_key, user=user, host=host)
+    tunnel_cmd = arena.get("tunnel_cmd")
+    if not tunnel_cmd:
+        return {"ok": False, "error": "tunnel_cmd не задан в arena.json."}
+    try:
+        # чужая/кривая плейсхолдер-строка в arena.json раньше падала KeyError
+        cmd = tunnel_cmd.format(ssh_key=ssh_key, user=user, host=host)
+    except (KeyError, IndexError, ValueError) as error:
+        return {"ok": False, "error": f"tunnel_cmd в arena.json не собирается: {error}"}
     subprocess.Popen(cmd, shell=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(2.5)
@@ -816,7 +830,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         if request_path.startswith("/api/sandbox/pentest/rounds/"):
             # Полный отчёт одного раунда: /api/sandbox/pentest/rounds/<id>.
             round_id = request_path.rsplit("/", 1)[-1]
-            detail = pentest_round_detail(round_id)
+            try:
+                detail = pentest_round_detail(round_id)
+            except json.JSONDecodeError as error:
+                # битый/недописанный JSON раунда не должен ронять поток обработчика
+                logging.exception("Pentest round detail read failed: %s", round_id)
+                self._send_json(500, {"error": f"Не удалось прочитать раунд: {error}"})
+                return
             if detail is None:
                 self._send_json(404, {"error": f"Раунд «{round_id}» не найден."})
                 return

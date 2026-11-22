@@ -49,7 +49,11 @@ def now_iso() -> str:
 def load_board() -> tuple[dict, list[dict]]:
     if not BOARD_PATH.exists():
         return {}, []
-    data = json.loads(BOARD_PATH.read_text(encoding="utf-8"))
+    try:
+        # доску пишет tools/orders_triage.py — может попасться недописанный файл
+        data = json.loads(BOARD_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}, []
     records = data.get("records") if isinstance(data, dict) else data
     if not isinstance(records, list):
         records = []
@@ -122,12 +126,16 @@ def collect_top(records: list[dict], salaries: dict) -> list[dict]:
 def load_olx() -> tuple[int, str, list[dict]]:
     if not OLX_PATH.exists():
         return 0, "", []
-    data = json.loads(OLX_PATH.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(OLX_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return 0, "", []
     items = data.get("items") if isinstance(data, dict) else data
     if not isinstance(items, list):
         items = []
-    meta = data.get("meta", {}) if isinstance(data, dict) else {}
-    generated = str(meta.get("metrics", {}).get("generated_at") or "")[:10]
+    meta = data.get("meta") if isinstance(data, dict) else {}
+    metrics = meta.get("metrics") if isinstance(meta, dict) else None
+    generated = str((metrics or {}).get("generated_at") or "")[:10]
     priced = [i for i in items if isinstance(i, dict) and i.get("price") is not None]
     priced.sort(key=lambda i: i.get("price") or 0, reverse=True)
     top = [
@@ -182,7 +190,8 @@ def build_digest() -> dict:
     panel_rows = records
     observatory = {
         "salaries": [
-            item_from_record(rec, salaries[str(rec["idx"])])
+            # .get вместо [rec["idx"]]: у записи без idx раньше падал KeyError
+            item_from_record(rec, salaries.get(str(rec.get("idx", ""))))
             for rec in panel_rows
             if salaries.get(str(rec.get("idx", "")), {}).get("has_salary") == "yes"
         ][:TOP_PANEL],

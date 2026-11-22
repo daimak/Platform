@@ -279,7 +279,7 @@ function renderStaffBreakdown(groups) {
     <div style="display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; background: rgba(0,0,0,0.25); border-radius: 6px;">
       <span style="color: ${g.color}; font-size: 0.65rem;">●</span>
       <span style="color: ${g.color}; font-size: 0.8rem; font-weight: 600; white-space: nowrap;">${g.label}: ${groups[g.key].length}</span>
-      <span style="font-size: 0.8rem; color: #cbd5e1;">${groups[g.key].map((m) => m.name).join(", ")}</span>
+      <span style="font-size: 0.8rem; color: #cbd5e1;">${groups[g.key].map((m) => escapeHtml(m.name)).join(", ")}</span>
     </div>`
     )
     .join("");
@@ -322,7 +322,7 @@ async function initEstateStaff() {
     initAgentRunButton("watson", "watson-run-btn", "watson-run-status", "watson-report-box");
     initAgentRunButton("riskscan", "riskscan-run-btn", "riskscan-run-status", "riskscan-report-box");
   } catch (error) {
-    listEl.innerHTML = `<span style="font-size: 0.82rem; color: #fca5a5;">Штат недоступен: ${error.message}</span>`;
+    listEl.innerHTML = `<span style="font-size: 0.82rem; color: #fca5a5;">Штат недоступен: ${escapeHtml(String(error && error.message ? error.message : error))}</span>`;
   }
 }
 
@@ -692,7 +692,8 @@ async function fetchIslandStaff() {
     if (!response.ok) throw new Error("HTTP " + response.status);
     islandStaffCache = await response.json();
   } catch (error) {
-    islandStaffCache = { error: error.message };
+    // ошибку не кэшируем: иначе после одного сбоя «Хозяин» не появится до F5
+    islandStaffCache = null;
   }
   return islandStaffCache;
 }
@@ -3050,7 +3051,8 @@ function updateLanguage() {
 }
 
 function escapeHtml(str) {
-  if (!str) return "";
+  // не «if (!str)»: 0 и false — валидные значения, съедать их нельзя
+  if (str === null || str === undefined || str === "") return "";
   return String(str)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
