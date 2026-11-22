@@ -203,6 +203,236 @@ h1 b{color:var(--cyan); font-weight:600}
 .tnote{margin-top:10px; font-size:11px; color:var(--dim)}
 footer{margin-top:26px; text-align:center; font-size:11px; color:var(--dim)}
 a{color:var(--cyan)}
+
+/* ─────────── ЖИЗНЬ ОРГСХЕМЫ (v2: дыхание, огни, кометы) ─────────── */
+/* дыхание = пульс тени; transform на карточке размывает текст (дробные GPU-смещения) */
+@keyframes cardbreathe{from{box-shadow:0 3px 12px rgba(0,0,0,.25)}to{box-shadow:0 9px 26px rgba(0,0,0,.5)}}
+.mini, main .node{animation:cardbreathe var(--fd,6.5s) ease-in-out infinite alternate}
+.mini:nth-child(2n){--fd:7.6s}.mini:nth-child(3n){--fd:5.8s}
+@keyframes dotping{0%{transform:scale(.5);opacity:.85}70%{transform:scale(2);opacity:0}100%{opacity:0}}
+.dot.st-active{position:relative}
+.dot.st-active::after{content:""; position:absolute; inset:-4px; border-radius:50%;
+  border:1.5px solid var(--mint); animation:dotping 2.8s ease-out infinite}
+.dot.st-wait,.dot.st-pause{position:relative}
+.dot.st-wait::after,.dot.st-pause::after{content:""; position:absolute; inset:-4px; border-radius:50%;
+  border:1.5px solid var(--amber); animation:dotping 3.6s ease-out infinite}
+.mini:has(.dot.st-active){border-color:rgba(52,211,153,.30)}
+.mini:has(.dot.st-wait),.mini:has(.dot.st-pause){border-color:rgba(251,191,36,.22)}
+.mini,.node{transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease}
+.mini:hover,.node:hover{animation:none; transform:translateY(-3px) scale(1.025);
+  box-shadow:0 12px 28px rgba(34,211,238,.17); border-color:rgba(34,211,238,.55); z-index:5}
+.mini .emo,.node .emo{display:inline-block; transition:transform .3s cubic-bezier(.2,.8,.3,1.4)}
+.mini:hover .emo,.node:hover .emo{transform:scale(1.22) rotate(-7deg)}
+#edges circle.comet{pointer-events:none}
+@media (prefers-reduced-motion: reduce){
+  .mini,.node{animation:none}.dot.st-active::after,.dot.st-wait::after{animation:none}
+  .hex::before{animation:none}
+}
+</style>
+<style>
+/* ═══════════ ТЕМЫ ШТАТА — переключатель в правом верхнем углу ═══════════ */
+.theme-wrap{position:fixed; top:14px; right:20px; z-index:300}
+.theme-btn{display:flex; align-items:center; gap:8px; background:rgba(10,14,22,.85); color:#cfd8ea;
+  border:1px solid rgba(255,255,255,.16); border-radius:999px; padding:8px 15px; font-size:12px;
+  letter-spacing:.06em; cursor:pointer; backdrop-filter:blur(10px); box-shadow:0 6px 22px rgba(0,0,0,.45);
+  transition:border-color .2s, transform .2s}
+.theme-btn:hover{border-color:rgba(34,211,238,.55); transform:translateY(-1px)}
+.theme-menu{position:absolute; top:42px; right:0; min-width:250px; background:rgba(8,12,20,.97);
+  border:1px solid rgba(255,255,255,.18); border-radius:12px; padding:6px; backdrop-filter:blur(14px);
+  box-shadow:0 26px 64px rgba(0,0,0,.65); display:none}
+.theme-wrap.open .theme-menu{display:block}
+.theme-menu button{display:flex; width:100%; align-items:center; gap:10px; background:none; border:0;
+  color:#dbe3f2; padding:10px 12px; font-size:13px; text-align:left; cursor:pointer; border-radius:8px;
+  transition:background .15s}
+.theme-menu button:hover{background:rgba(255,255,255,.08)}
+.theme-menu button.on{background:rgba(34,211,238,.14); color:#fff}
+.theme-menu .sw{width:15px; height:15px; border-radius:50%; flex:none; box-shadow:0 0 9px rgba(0,0,0,.5)}
+
+/* — ⚙️ ОБСИДИАН: чёрный командный центр, янтарь, сканлайн — */
+body[data-theme="obsidian"]{
+  --bg:#04060c; --panel:rgba(255,255,255,.03); --panel2:rgba(255,255,255,.055);
+  --line:rgba(251,191,36,.18); --txt:#f2ede2; --dim:#9aa0af;
+  --cyan:#fbbf24; --violet:#f59e0b; --mint:#fcd34d; --amber:#fbbf24}
+body[data-theme="obsidian"] .bg{background:
+  radial-gradient(55vw 36vh at 12% -8%, rgba(251,191,36,.075), transparent 55%),
+  radial-gradient(60vw 42vh at 92% 8%, rgba(245,158,11,.055), transparent 55%)}
+body[data-theme="obsidian"]::before{content:""; position:fixed; inset:0; z-index:2; pointer-events:none;
+  background:repeating-linear-gradient(0deg, transparent 0 3px, rgba(251,191,36,.024) 3px 4px)}
+body[data-theme="obsidian"] .fpanel{background:rgba(6,9,15,.95); border-color:rgba(251,191,36,.28)}
+body[data-theme="obsidian"] .core{box-shadow:0 0 18px rgba(251,191,36,.5)}
+body[data-theme="obsidian"] .b-main .L{background:linear-gradient(100deg,#fde68a,#fbbf24 40%,#f59e0b 70%,#fde68a);
+  background-size:200% 100%; -webkit-background-clip:text; background-clip:text}
+body[data-theme="imperial"] .b-main .L{background:linear-gradient(100deg,#f3e2b0,#e3c05a 45%,#b78d2f 75%,#f3e2b0);
+  background-size:200% 100%; -webkit-background-clip:text; background-clip:text}
+
+/* — 🌌 АВРОРА: живое северное сияние, стекло и дрейф цвета — */
+body[data-theme="aurora"]{
+  --bg:#060a17; --panel:rgba(255,255,255,.055); --panel2:rgba(255,255,255,.085);
+  --line:rgba(125,211,252,.16); --txt:#eaf3ff; --dim:#93a3bd;
+  --cyan:#5eead4; --violet:#c084fc; --mint:#5eead4; --amber:#7dd3fc}
+body[data-theme="aurora"] .bg{background:
+  radial-gradient(70vw 50vh at 18% 8%, rgba(94,234,212,.13), transparent 60%),
+  radial-gradient(62vw 46vh at 86% 18%, rgba(192,132,252,.13), transparent 60%),
+  radial-gradient(52vw 42vh at 50% 92%, rgba(244,114,182,.09), transparent 62%);
+  animation:auroradrift 26s ease-in-out infinite alternate}
+@keyframes auroradrift{to{filter:hue-rotate(38deg) saturate(1.3)}}
+body[data-theme="aurora"] .fpanel{background:rgba(10,16,30,.9); border-color:rgba(125,211,252,.3)}
+body[data-theme="aurora"] .mini, body[data-theme="aurora"] .node{box-shadow:0 10px 30px rgba(94,234,212,.07)}
+body[data-theme="aurora"] .core{box-shadow:0 0 18px rgba(192,132,252,.55)}
+
+/* — 👑 ИМПЕРИАЛ: тёмное вино, золото, серифы — аудиенция при дворе — */
+body[data-theme="imperial"]{
+  --bg:#130a10; --panel:rgba(212,175,55,.05); --panel2:rgba(212,175,55,.09);
+  --line:rgba(212,175,55,.24); --txt:#f3e9d4; --dim:#a2937c;
+  --cyan:#e3c05a; --violet:#c9a227; --mint:#b78d2f; --amber:#e3c05a}
+body[data-theme="imperial"] .bg{background:
+  radial-gradient(65vw 46vh at 16% -6%, rgba(227,192,90,.085), transparent 55%),
+  radial-gradient(58vw 42vh at 88% 12%, rgba(122,38,58,.22), transparent 62%)}
+body[data-theme="imperial"]::before{content:""; position:fixed; inset:0; z-index:2; pointer-events:none;
+  box-shadow:inset 0 0 110px rgba(0,0,0,.38);
+  background:radial-gradient(90vw 40vh at 50% 0%, rgba(227,192,90,.06), transparent 70%)}
+body[data-theme="imperial"] h1{font-family:"Cinzel Decorative","Cinzel",Georgia,serif; letter-spacing:.05em}
+body[data-theme="imperial"] h1 b{color:#e3c05a}
+body[data-theme="imperial"] .fpanel{background:rgba(24,13,18,.95); border-color:rgba(212,175,55,.4)}
+body[data-theme="imperial"] .b-main{background:linear-gradient(100deg,#f3e2b0,#e3c05a 45%,#b78d2f 75%,#f3e2b0);
+  background-size:200% 100%; -webkit-background-clip:text; background-clip:text}
+body[data-theme="imperial"] .core{box-shadow:0 0 18px rgba(227,192,90,.5)}
+body[data-theme="imperial"] .stamp{border-color:rgba(212,175,55,.4)}
+</style>
+<style>
+/* ═══════════ РЕЖИМЫ ПРЕДСТАВЛЕНИЯ — разные принципы, не цвета ═══════════ */
+.view{display:none; position:relative; z-index:1; padding:18px 30px 80px}
+.view.on{display:block}
+.vm-head{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin:6px 0 14px}
+.vm-head b{font-size:24px; letter-spacing:.08em; text-transform:uppercase}
+.vm-head span{color:var(--dim); font-size:12px}
+
+/* — РЕЖИМ «ОРБИТЫ»: миссионный контроль, агенты на орбитах вокруг ядра — */
+#v-orbits .space{position:relative; min-height:1020px; margin-top:6px}
+.orbit-circle{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  border:1px dashed rgba(148,163,184,.20); border-radius:50%; pointer-events:none}
+.orbit-circle em{position:absolute; top:-7px; left:50%; transform:translateX(-50%);
+  font-style:normal; font-size:9.5px; letter-spacing:.24em; text-transform:uppercase;
+  color:var(--dim); background:var(--bg); padding:0 10px; white-space:nowrap}
+.orb-core{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6;
+  width:170px; height:170px; border-radius:50%; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+  background:radial-gradient(circle at 35% 28%, rgba(34,211,238,.18), rgba(11,15,26,.96) 68%);
+  border:1px solid rgba(34,211,238,.45); box-shadow:0 0 46px rgba(34,211,238,.28);
+  animation:corebreathe 4.5s ease-in-out infinite}
+@keyframes corebreathe{0%,100%{box-shadow:0 0 34px rgba(34,211,238,.22)}50%{box-shadow:0 0 62px rgba(34,211,238,.42)}}
+.orb-core .nm{font-size:17px; font-weight:800}
+.orb-core .rl{font-size:10px; color:var(--dim); letter-spacing:.2em; text-transform:uppercase; margin-top:3px}
+.orb-pos{position:absolute; left:50%; top:50%; width:0; height:0;
+  animation-name:orbitspin; animation-timing-function:linear; animation-iteration-count:infinite}
+.orb-anti{animation-name:orbitspin-rev; animation-timing-function:linear; animation-iteration-count:infinite}
+@keyframes orbitspin{from{transform:rotate(0deg) translateY(calc(-1 * var(--r)))}to{transform:rotate(360deg) translateY(calc(-1 * var(--r)))}}
+@keyframes orbitspin-rev{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
+.orb-agent{width:126px; margin:-27px 0 0 -63px; text-align:center; cursor:pointer; padding:7px 4px 9px;
+  border-radius:12px; border:1px solid var(--line); background:rgba(13,18,29,.88);
+  transition:border-color .2s, box-shadow .2s; user-select:none}
+.orb-agent:hover{border-color:var(--cyan); box-shadow:0 0 18px rgba(34,211,238,.3); background:rgba(13,18,29,.98)}
+.orb-agent .emo{font-size:19px; display:block}
+.orb-agent .nm{font-size:12.5px; font-weight:700; white-space:nowrap}
+.orb-agent .rl{font-size:8.5px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; white-space:nowrap}
+#v-orbits.paused .orb-pos, #v-orbits.paused .orb-anti{animation-play-state:paused}
+.ticker{overflow:hidden; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  padding:7px 0; margin-bottom:6px; position:relative}
+.ticker-inner{display:inline-block; white-space:nowrap; animation:tape 30s linear infinite;
+  font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim)}
+.ticker-inner b{color:var(--txt)}
+@keyframes tape{to{transform:translateX(-50%)}}
+
+/* — РЕЖИМ «СОТЫ»: гексагональная сетка состояний со скан-волной — */
+#v-hex .hives{position:relative; overflow:hidden; padding:4px 0 10px}
+#v-hex .scanline{position:absolute; top:0; bottom:0; width:150px; pointer-events:none;
+  background:linear-gradient(90deg, transparent, rgba(34,211,238,.07), transparent);
+  animation:scanx 8s linear infinite}
+@keyframes scanx{from{left:-10%}to{left:106%}}
+.hexcat{display:flex; align-items:center; gap:12px; margin:18px 0 8px}
+.hexcat b{font-size:12px; letter-spacing:.24em; text-transform:uppercase; color:var(--txt)}
+.hexcat span{color:var(--dim); font-size:10.5px; letter-spacing:.14em}
+.hexcat i{flex:1; height:1px; background:linear-gradient(90deg, rgba(148,163,184,.35), transparent); font-style:normal}
+.hexgrid{display:flex; flex-wrap:wrap; gap:10px 12px}
+.hex{position:relative; width:152px; height:136px; clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+  cursor:pointer; background:linear-gradient(165deg, rgba(148,163,184,.10), rgba(148,163,184,.03));
+  transition:filter .2s; user-select:none}
+/* пульс = подложка-псевдоэлемент; filter на гексе растеризует текст и размягчает его */
+.hex::before{content:""; position:absolute; inset:0; background:rgba(125,211,252,.10); opacity:0;
+  animation:hexpulse 4.6s ease-in-out infinite; pointer-events:none}
+.hex:hover{filter:brightness(1.35)}
+.hex .emo{font-size:23px}
+.hex .nm{font-weight:700; font-size:13px; margin-top:3px}
+.hex .rl{font-size:9px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em}
+.hex[data-st="active"]{background:linear-gradient(165deg, rgba(52,211,153,.16), rgba(52,211,153,.03))}
+.hex[data-st="wait"],.hex[data-st="pause"]{background:linear-gradient(165deg, rgba(251,191,36,.16), rgba(251,191,36,.03))}
+@keyframes hexpulse{0%,100%{opacity:0}50%{opacity:1}}
+
+/* — РЕЖИМ «РАЗВОРОТ»: типографический плакат, бумага и чернила — */
+#v-poster{background:#f2ecdf; color:#191512; box-shadow:0 30px 80px rgba(0,0,0,.5);
+  min-height:92vh; font-family:"Playfair Display", Georgia, serif}
+#v-poster .p-head{padding:26px 30px 14px; border-bottom:3px double #191512; display:flex; align-items:baseline; gap:16px; flex-wrap:wrap}
+#v-poster .p-head h2{font-size:44px; letter-spacing:.04em; line-height:1}
+#v-poster .p-head .p-date{font-size:11px; letter-spacing:.3em; text-transform:uppercase; margin-left:auto; font-family:"Segoe UI",system-ui,sans-serif}
+.p-cols{display:grid; grid-template-columns:repeat(auto-fit, minmax(230px,1fr)); gap:0 26px; padding:16px 30px 26px}
+.p-grp{border-top:1px solid #191512; padding-top:8px}
+.p-grp h3{font-size:13px; letter-spacing:.3em; text-transform:uppercase; font-family:"Segoe UI",system-ui,sans-serif; font-weight:700; margin-bottom:10px}
+.p-grp h3 small{display:block; font-size:9.5px; letter-spacing:.18em; color:#8a7f6c; margin-top:2px}
+.p-name{border-top:2px solid #191512; padding:9px 4px 8px; cursor:pointer;
+  transition:background .15s, color .15s, padding-left .15s}
+.p-name:hover{background:#191512; color:#f2ecdf; padding-left:12px}
+.p-name b{display:block; font-size:21px; line-height:1.15}
+.p-name i{display:block; font-style:normal; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase;
+  color:#8a7f6c; font-family:"Segoe UI",system-ui,sans-serif; margin-top:3px}
+#v-poster .tape{overflow:hidden; border-top:2px solid #191512; border-bottom:2px solid #191512; padding:8px 0; margin-top:6px}
+#v-poster .tape-inner{display:inline-block; white-space:nowrap; animation:tape 26s linear infinite;
+  font-size:12px; letter-spacing:.22em; text-transform:uppercase; font-family:"Segoe UI",system-ui,sans-serif}
+#v-poster .rv{animation:rvup .5s both}
+@keyframes rvup{from{opacity:0; transform:translateY(14px)}to{opacity:1; transform:none}}
+</style>
+<style>
+/* ═══ ЛОГОТИП eVo: парение букв, неон, редкий глитч ═══ */
+.b-main{position:relative; display:inline-block; animation:lglitch 9s steps(1) infinite;
+  background:none !important; -webkit-background-clip:initial !important; background-clip:initial !important}
+.b-main .L{display:inline-block; color:transparent;
+  background:linear-gradient(100deg,#7dd3fc 0%,#22d3ee 30%,#a78bfa 65%,#f0abfc 88%,#22d3ee 100%);
+  background-size:220% 100%; -webkit-background-clip:text; background-clip:text;
+  animation:lbob 3.4s ease-in-out infinite, brandslide 7s linear infinite;
+  animation-delay:calc(var(--i) * .28s), calc(var(--i) * -.9s)}
+@keyframes lbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}}
+.brand:hover .b-main .L{animation-duration:1.3s}
+.b-main::after{content:attr(data-text); position:absolute; inset:0; z-index:-1;
+  color:transparent;
+  text-shadow:0 0 7px rgba(34,211,238,.55), 0 0 18px rgba(167,139,250,.35), 0 10px 22px rgba(34,211,238,.18);
+  animation:lglow 4.5s ease-in-out infinite; pointer-events:none}
+@keyframes lglow{0%,100%{opacity:.72}50%{opacity:1}}
+@keyframes lglitch{
+  0%,88%,100%{transform:none; filter:none; text-shadow:none}
+  89%{transform:translateX(2px) skewX(3deg);
+    text-shadow:-2.5px 0 rgba(255,60,90,.75), 2.5px 0 rgba(0,229,255,.75)}
+  90.5%{transform:translateX(-2.5px) skewX(-4deg);
+    text-shadow:-3px 0 rgba(255,60,90,.8), 3px 0 rgba(0,229,255,.8)}
+  92%{transform:translate(1px,-1px); text-shadow:none}
+  93%{transform:skewX(2deg); text-shadow:2px 0 rgba(255,60,90,.6), -2px 0 rgba(0,229,255,.6)}
+  94.5%{transform:none; text-shadow:none}
+}
+</style>
+<style>
+/* ═══ ТОПОГРАФИЯ v2: техно-типографика вместо системного «напильника» ═══ */
+body{font-family:"Exo 2","Segoe UI",system-ui,sans-serif}
+h1{font-family:"Orbitron","Exo 2",sans-serif; font-weight:800; letter-spacing:.2em}
+.nm{font-family:"Russo One","Exo 2",sans-serif; font-weight:400; letter-spacing:.02em}
+.rl,.fitem .fsub,.fp-title,.stamp,.sub,.grp .gl,.det .chip,
+.hexcat span,.hexcat b,.vm-head span,.p-grp h3,.orb-core .rl,.orb-agent .rl,.hex .rl{
+  font-family:"Rajdhani","Segoe UI",sans-serif; font-weight:700}
+.grp .gl{letter-spacing:.22em}
+.fp-title{letter-spacing:.3em}
+.stamp{letter-spacing:.18em}
+.rl{letter-spacing:.16em}
+.orb-core .nm{font-family:"Orbitron","Exo 2",sans-serif}
+.det .who{font-family:"Exo 2","Segoe UI",sans-serif; letter-spacing:.02em}
+footer{font-family:"Rajdhani","Segoe UI",sans-serif; letter-spacing:.22em; text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -300,7 +530,7 @@ a{color:var(--cyan)}
   <header>
     <img class="core" src="assets/logo-core.png" alt="">
     <div class="brand" id="brand" title="шрифтовой загашник">
-      <span class="b-main">eVo</span>
+      <span class="b-main" data-text="eVo">eVo</span>
     </div>
     <div class="stamp" id="stamp" hidden></div>
   </header>
@@ -512,7 +742,7 @@ function reveal(){
       setTimeout(()=>el.classList.add("on"), d);
     });
   });
-  document.querySelectorAll(".mini").forEach((m,i)=>setTimeout(()=>m.classList.add("on"), 700 + i*35));
+  document.querySelectorAll(".mini").forEach((m,i)=>setTimeout(()=>m.classList.add("on"), 420 + i*18));
 }
 
 /* ───── тематическое меню ───── */
@@ -524,7 +754,7 @@ const TOPICS = [
   {id:"svc",    icon:"🛠️", t:"Внутренние сервисы", s:"автоматы дома · 5 служб",      ids:["steward","devsecops","flradar","vitrinaping","evofind"]},
   {id:"brief",  icon:"🎩", t:"Брифинг на утро",    s:"«что там как?» — ответ Бэрримора"}
 ];
-const BRIEF = [
+let BRIEF = [
   {t:"Деньги", x:"Казна 20 000 из 5 млн сум (0,4%), приходов нет 7 дней. Топливо 372,7/500 млн (75%), до аренды 04.12 — 19 дней. Вся волна 1 собрана и не опубликована: кворки ×3, OLX, Fiverr-гигы (клиринг 14 дней тикает), 9 откликов FL.ru, база КП 30. Нужен «час публикаций» руками руководителя."},
   {t:"Решения ждут CEO", x:"(а) валидировать вердикт С-1 «фокус-копьё» — Соломон; (б) выбрать вариант Origin-фикса auth-gate — Холмс; (в) слово на кампанию Juice Shop + старт Ф-1 — Ватсон; (г) включить FL-радар — Хантер; (д) ник TG для контактов витрины. Все пять — повесткой Правления (Memory/Council/meetings/2026-11-15-1.json)."},
   {t:"Порядок в доме", x:"Журнал Engineering молчит 7 дней (E-060 нет) при хвосте 19 путей; P0 auth-gate исправлен, но не закоммичен — упаковать одним коммитом после Origin-решения."},
@@ -534,6 +764,8 @@ const BRIEF = [
   {t:"Кадры", x:"Рокфеллер и Соломон по штату ещё «кандидаты», но уже докладывают (15.11) — ждут утверждения; Бендер фактически на службе (касса), паспорт «на утверждении»."}
 ];
 const ICON_FALLBACK = {dmitri:"⚛️"};
+let standupDate = "15.11"; /* перезапишется из standup-data.json */
+let currentTopicId = "brief";
 const mwrap = document.getElementById("mwrap"), topicEl = document.getElementById("topic");
 
 TOPICS.forEach(T=>{
@@ -545,6 +777,7 @@ TOPICS.forEach(T=>{
 });
 
 function openTopic(id){
+  currentTopicId = id;
   [...mwrap.children].forEach((el,i)=>el.classList.toggle("on", TOPICS[i].id===id));
   const T = TOPICS.find(t=>t.id===id);
   let body = "";
@@ -563,10 +796,31 @@ function openTopic(id){
     }).join("") + `</div>`;
     if (id === "l5") body += `<div class="tnote">справочно: Chief of Staff (generic) — списан 30.10, дублировал Бэрримора; правило «второго начальника не нанимать».</div>`;
   }
-  topicEl.innerHTML = `<div class="th"><b>${T.icon} ${T.t}</b><span>${id==="brief" ? "фактура: стендап 15.11 · обновляется по итогам встреч" : T.s}</span></div>` + body;
+  topicEl.innerHTML = `<div class="th"><b>${T.icon} ${T.t}</b><span>${id==="brief" ? `фактура: стендап ${standupDate} · обновляется по итогам встреч` : T.s}</span></div>` + body;
   topicEl.style.animation = "none"; void topicEl.offsetHeight; topicEl.style.animation = "";
 }
 openTopic("brief");
+
+/* Живой стендап: подгружаем standup-data.json и перерисовываем вкладку «Брифинг».
+   Хардкод 15.11 выше остаётся фолбэком, если файл недоступен. */
+fetch("standup-data.json?v=" + Date.now())
+  .then(r=>r.json())
+  .then(s=>{
+    try{
+      const d = new Date(s.meta.opened_at);
+      if (!isNaN(d)) standupDate = d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"});
+      const items = [{t:"Резолюция стюарда", x: s.chair_speech.close}].concat(
+        (s.agents||[]).map(a=>{
+          const nums = (a.numbers&&a.numbers.length)
+            ? " Цифры: " + a.numbers.map(n=>`${n.label} — ${n.value}`).join("; ") + "."
+            : "";
+          return {t:`${a.emoji||""} ${a.name} — ${a.role}`, x: a.report + nums};
+        })
+      );
+      if (items.length > 1){ BRIEF = items; if (currentTopicId==="brief") openTopic("brief"); }
+    }catch(e){ /* оставляем фолбэк */ }
+  })
+  .catch(()=>{});
 
 fetch("staff-table.md?v=" + Date.now())
   .then(r=>{
@@ -606,6 +860,193 @@ fbtn.addEventListener("click", e=>{ e.stopPropagation(); fpanel.hidden = !fpanel
 document.addEventListener("click", e=>{
   if (!fpanel.hidden && !fpanel.contains(e.target) && !fbtn.contains(e.target)) fpanel.hidden = true;
 });
+</script>
+<div class="theme-wrap" id="themeWrap">
+  <button class="theme-btn" id="themeBtn" type="button">🎨 <span id="modeLabel">Оргсхема</span> · <span id="themeLabel">Классика</span> ▾</button>
+  <div class="theme-menu" id="themeMenu">
+    <div style="padding:4px 12px 2px; font-size:9px; letter-spacing:.24em; color:var(--dim); text-transform:uppercase">Представление</div>
+    <button data-mode="org" type="button">🗺 Оргсхема — как есть</button>
+    <button data-mode="orbits" type="button">🪐 Орбиты — миссионный контроль</button>
+    <button data-mode="hex" type="button">🐝 Соты — сетка состояний</button>
+    <button data-mode="poster" type="button">📰 Разворот — типографический плакат</button>
+    <div style="padding:8px 12px 2px; font-size:9px; letter-spacing:.24em; color:var(--dim); text-transform:uppercase">Облик</div>
+    <button data-theme="" type="button"><span class="sw" style="background:linear-gradient(135deg,#0b0f1a,#22d3ee)"></span>Классика — как было</button>
+    <button data-theme="obsidian" type="button"><span class="sw" style="background:linear-gradient(135deg,#04060c 40%,#fbbf24)"></span>⚙️ Обсидиан — командный центр</button>
+    <button data-theme="aurora" type="button"><span class="sw" style="background:linear-gradient(135deg,#060a17 30%,#5eead4 60%,#c084fc)"></span>🌌 Аврора — северное сияние</button>
+    <button data-theme="imperial" type="button"><span class="sw" style="background:linear-gradient(135deg,#130a10 40%,#e3c05a)"></span>👑 Империал — золото и вино</button>
+  </div>
+</div>
+<section id="v-orbits" class="view"></section>
+<section id="v-hex" class="view"></section>
+<section id="v-poster" class="view"></section>
+<script>
+(function(){
+  const wrap = document.getElementById("themeWrap"),
+        btn  = document.getElementById("themeBtn"),
+        label= document.getElementById("themeLabel"),
+        menu = document.getElementById("themeMenu");
+  function apply(t){
+    if (t) document.body.dataset.theme = t; else delete document.body.dataset.theme;
+    const b = menu.querySelector('[data-theme="' + t + '"]');
+    label.textContent = b ? b.textContent.replace(/^\S+\s/,"").trim() : "Классика";
+    menu.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.theme === t));
+    try { localStorage.setItem("staff-theme", t || ""); } catch(e){}
+  }
+  btn.addEventListener("click", e => { e.stopPropagation(); wrap.classList.toggle("open"); });
+  document.addEventListener("click", e => { if (!wrap.contains(e.target)) wrap.classList.remove("open"); });
+  menu.querySelectorAll("button").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation(); apply(b.dataset.theme); wrap.classList.remove("open");
+  }));
+  let saved = null;
+  try { saved = localStorage.getItem("staff-theme"); } catch(e){}
+  if (saved) apply(saved);
+})();
+</script>
+<script>
+/* ═══ РЕЖИМЫ ПРЕДСТАВЛЕНИЯ: орбиты / соты / разворот ═══ */
+(function(){
+  const emoOf = id => { const el = document.querySelector(`[data-id="${id}"] .emo`); return el ? el.textContent.trim() : "👤"; };
+  const stLabel = id => { const s = STAFF[id]; return s ? (ST_LABEL[s.st] || s.st) : ""; };
+  const stColor = id => { const s = STAFF[id]; return s && s.st==="active" ? "var(--mint)" : (s && (s.st==="wait"||s.st==="pause") ? "var(--amber)" : "var(--dim)"); };
+  const openAgent = id => { applyMode("org"); showDetails(id); };
+
+  function renderOrbits(){
+    const root = document.getElementById("v-orbits");
+    if (root.dataset.done) return; root.dataset.done = "1";
+    const rings = [
+      {t:"core",   r:150, dur:36, lab:"Советники"},
+      {t:"hq",     r:238, dur:52, lab:"Начальники служб"},
+      {t:"worlds", r:326, dur:68, lab:"Капитаны миров"},
+      {t:"l5",     r:414, dur:84, lab:"Специалисты"},
+      {t:"svc",    r:496, dur:102, lab:"Внутренние сервисы"}
+    ];
+    let html = `<div class="vm-head"><b>🪐 Орбиты</b><span>живая система · наведи — пауза · клик — досье</span></div>`;
+    html += `<div class="ticker"><div class="ticker-inner" id="tickerIn"></div></div>`;
+    html += `<div class="space" id="orbSpace">`;
+    rings.forEach(rg => {
+      const d = rg.r*2 + 40;
+      html += `<div class="orbit-circle" style="width:${d}px;height:${d}px"><em>${rg.lab}</em></div>`;
+    });
+    html += `<div class="orb-core" data-go="dmitri"><div class="nm">💎 Дмитрий</div><div class="rl">CEO-0 · владелец</div></div>`;
+    rings.forEach(rg => {
+      const topic = TOPICS.find(x => x.id === rg.t);
+      const ids = topic.ids.filter(id => id !== "dmitri"); // владелец — ядро, не спутник
+      const n = ids.length;
+      ids.forEach((id, i) => {
+        const delay = -(rg.dur * (i/n));
+        html += `<div class="orb-pos" style="--r:${rg.r}px; animation-duration:${rg.dur}s; animation-delay:${delay}s">` +
+                `<div class="orb-anti" style="animation-duration:${rg.dur}s; animation-delay:${delay}s">` +
+                `<div class="orb-agent" data-go="${id}"><span class="emo">${emoOf(id)}</span>` +
+                `<div class="nm">${STAFF[id].name}</div><div class="rl" style="color:${stColor(id)}">${stLabel(id)}</div></div></div></div>`;
+      });
+    });
+    html += `</div>`;
+    root.innerHTML = html;
+    const tick = TOPICS.filter(t => t.ids).flatMap(t => t.ids.map(id => `<b>${STAFF[id].name}</b> · ${stLabel(id)}`)).join(" &nbsp;•&nbsp; ");
+    document.getElementById("tickerIn").innerHTML = tick + " &nbsp;•&nbsp; " + tick;
+    root.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", () => openAgent(el.dataset.go)));
+    root.addEventListener("mouseenter", e => { if (e.target.closest(".orb-agent")) root.classList.add("paused"); }, true);
+    root.addEventListener("mouseleave", e => { if (e.target.closest(".orb-agent")) root.classList.remove("paused"); }, true);
+  }
+
+  function renderHex(){
+    const root = document.getElementById("v-hex");
+    if (root.dataset.done) return; root.dataset.done = "1";
+    let html = `<div class="vm-head"><b> соты</b><span>состояние штата · скан бежит непрерывно · клик — досье</span></div><div class="hives"><div class="scanline"></div>`;
+    TOPICS.filter(t => t.ids).forEach(t => {
+      html += `<div class="hexcat"><b>${t.icon} ${t.t}</b><span>${t.s}</span><i></i></div><div class="hexgrid">`;
+      t.ids.forEach(id => {
+        html += `<div class="hex" data-st="${STAFF[id].st}" data-go="${id}" title="${STAFF[id].busy.replace(/"/g,"&quot;")}">` +
+                `<span class="emo">${emoOf(id)}</span><div class="nm">${STAFF[id].name}</div>` +
+                `<div class="rl" style="color:${stColor(id)}">${stLabel(id)}</div></div>`;
+      });
+      html += `</div>`;
+    });
+    html += `</div>`;
+    root.innerHTML = html;
+    root.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", () => openAgent(el.dataset.go)));
+  }
+
+  function renderPoster(){
+    const root = document.getElementById("v-poster");
+    if (root.dataset.done) return; root.dataset.done = "1";
+    const today = new Date().toLocaleDateString("ru-RU", {day:"numeric", month:"long", year:"numeric"});
+    let cols = TOPICS.filter(t => t.ids).map(t => `<div class="p-grp"><h3>${t.t} <small>${t.s}</small></h3>` +
+      t.ids.map(id => `<div class="p-name rv" data-go="${id}" title="${STAFF[id].busy.replace(/"/g,"&quot;")}">` +
+        `<b>${emoOf(id)} ${STAFF[id].name}</b><i>${stLabel(id)} · ${STAFF[id].reg}</i></div>`).join("") + `</div>`).join("");
+    const tape = TOPICS.filter(t => t.ids).flatMap(t => t.ids.map(id => `${STAFF[id].name} — ${stLabel(id)}`)).join(" · ");
+    root.innerHTML = `<div class="p-head"><h2>Штат Поместья</h2><div class="p-date">Реестр агентов · ${today}</div></div>` +
+      `<div class="p-cols">${cols}</div>` +
+      `<div class="tape"><div class="tape-inner">${tape} · ${tape} ·</div></div>`;
+    root.querySelectorAll("[data-go]").forEach((el, i) => {
+      el.style.animationDelay = (i * 45) + "ms";
+      el.addEventListener("click", () => openAgent(el.dataset.go));
+    });
+  }
+
+  const renderers = { orbits: renderOrbits, hex: renderHex, poster: renderPoster };
+  window.applyMode = function(m){
+    document.querySelector("main").hidden = m !== "org";
+    ["v-orbits","v-hex","v-poster"].forEach(id => document.getElementById(id).classList.toggle("on", id === "v-"+m));
+    if (renderers[m]) renderers[m]();
+    document.getElementById("modeLabel").textContent =
+      ({org:"Оргсхема", orbits:"Орбиты", hex:"Соты", poster:"Разворот"})[m] || "Оргсхема";
+    document.querySelectorAll("#themeMenu [data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+    try { localStorage.setItem("staff-mode", m); } catch(e){}
+  };
+
+  const modeMenu = document.getElementById("themeMenu");
+  modeMenu.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation(); window.applyMode(b.dataset.mode); modeMenu.parentElement.classList.remove("open");
+  }));
+  let sm = "org";
+  try { sm = localStorage.getItem("staff-mode") || "org"; } catch(e){}
+  window.applyMode(sm);
+})();
+</script>
+<script>
+/* ═══ кометы: живые импульсы, бегущие по линиям связей ═══ */
+(function(){
+  const edges = document.getElementById("edges");
+  if (!edges) return;
+  let seed = 0;
+  function addComet(path){
+    if (path.dataset.comet) return;
+    path.dataset.comet = "1";
+    const ns = "http://www.w3.org/2000/svg";
+    const c = document.createElementNS(ns, "circle");
+    c.setAttribute("class", "comet");
+    c.setAttribute("r", 1.6 + (seed % 3) * 0.5);
+    c.setAttribute("fill", ["#22d3ee", "#a78bfa", "#34d399"][seed % 3]);
+    c.setAttribute("opacity", ".9");
+    const am = document.createElementNS(ns, "animateMotion");
+    am.setAttribute("dur", (3.2 + (seed % 6) * 0.85) + "s");
+    am.setAttribute("repeatCount", "indefinite");
+    am.setAttribute("begin", (seed * 0.37) + "s");
+    am.setAttribute("path", path.getAttribute("d"));
+    c.appendChild(am);
+    edges.appendChild(c);
+    seed++;
+  }
+  edges.querySelectorAll("path").forEach(addComet);
+  new MutationObserver(muts => muts.forEach(m =>
+    m.addedNodes.forEach(n => { if (n.tagName === "path") addComet(n); })
+  )).observe(edges, { childList: true });
+})();
+/* пер-буквенная жизнь логотипа: eVo → e V o с фазами */
+(function(){
+  document.querySelectorAll(".b-main").forEach(el => {
+    const text = el.textContent;
+    el.textContent = "";
+    [...text].forEach((ch, i) => {
+      const s = document.createElement("span");
+      s.className = "L";
+      s.style.setProperty("--i", i);
+      s.textContent = ch;
+      el.appendChild(s);
+    });
+  });
+})();
 </script>
 </body>
 </html>
