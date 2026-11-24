@@ -1,5 +1,5 @@
 window.EVO_BRIEF = {
-  "generatedAt": "2026-11-22 20:25",
+  "generatedAt": "2026-11-22 22:32",
   "sources": [
     "Memory/Context/CURRENT.md",
     "Memory/Engineering/STATE.md",
@@ -14,11 +14,11 @@ window.EVO_BRIEF = {
     "nextStep": "По санкциям Sovereign: пилот Рокфеллера и/или выбор мира из drafts; при следующей смене — зафиксировать сессию 08–09.11 записью в `LOG.md`. Текущий пул работ — task-лиджер `Memory/Engineering/Tasks/Active/` (27 карточек)."
   },
   "changes": [
-    "2026-11-07 | agent peer notes (\"Заметка соседу\"): agents may append one short note-to-a-neighbor line to routine LLM reports (run_agent.py -> Workspace/agents/peer-notes.jsonl, untracked); Barrymore plaque shows unread counter, digest panel in steward modal, GET/POST /api/peer-notes; Morning Brief gains one-line digest; ops: one-command dashboard restart script tools/ops/restart-dashboard.ps1 | agents occasionally show initiative and cross-talk at near-zero cost; launch stays manual (leash mode) | —",
     "2026-11-09 | release 1.8.8: COMMAND CENTER штаб (топливо/конвейер/артефакты/ждёт-слова/деньги/сигналы + /api/tokens/usage), обсерватория Maelstorm (воронка/корабли/шлюпки), 14 драфт-миров + 13 превью (worlds-draft, выбор за Sovereign), принцип P12 нейтральность инструмента, план Dark Watch, intel-картотека выведена из git (visibility rule) | consolidation of 08-09.11 sessions | —",
     "2026-11-14 | release 1.8.81: штаб v2 — живое топливо (кольцо запаса в днях на оценке 440M + бюджет-полоса «в наличии/израсходовано»), 4 темы с кнопкой-циклом (Рассвет/Орхидея/Альянс/Бункер), меню-компас (одна иконка вместо шести), оживление (светлячки/дыхание фона/блеск заголовка/подъём панелей), многослойный фон с авророй-дрейфом, виньеткой и зерном; фикс «полос в Магадан» (minmax(0,1fr)+wrap); лейн «Витрина продаж»: стенд-витрина (/board/ демо-дашборд, /demo/ Excel, /uslugi.html), пинг-сторожка 15 мин, кворки ×3, OLX-объявление, Fiverr/Upwork-пакет, каналы+КП | consolidation of 13-14.11 sales-lane sessions | —",
     "2026-11-15 | release 1.8.9: nav-dock v6 — ядро Эво в шапке слева сверху на ВСЕХ экранах (assets/logo-core.png, панель дверей раскрывается по диагонали вправо-вниз, плашка Бэрримора не накрывается, док справа-снизу снят); агенты: «тихая карта» v=6 (подписи по щелчку, тумблер 🗺/🏷) + канбан-приёмка рейсов (POST /api/voyages/verdict → voyage-verdicts.jsonl вне git, кнопки «всё норм»/«доработка») + Соломон-экскурсовод; money-map.html в штабе (дверь «🗺 Карта денег», 4 ревизии C1–C4 ждут вайб-выбор); витрина: STATUS, uslugi, outreach-база 30 адресатов (A:17), ташкентские каналы (platforms-tashkent, tashkent-channels, yandex-uslugi-uz), board/landing, скрипты пинг-сторожки; чистка Vision: 13 устаревших доков сняты (восстановимы из истории) | consolidation of 14-15.11 sessions | —",
-    "2026-11-20 | release 1.9.0: поколение «Институты» — Зал правления (council.html + council.js + /api/council/*, council_dispatch.py, диспуты через шлюз :31415, шкала CEO-0..5, Соломон модератор CEO-1, собрание #1 «Деньги к 04.12»), Зал стендапа (standup.html, доклады в standup-data.json), Команда eVo (staff-table.html — живая SVG-оргсхема: CEO-атом с ломаными орбитами, фон = карта мира с потоками); auth-gate на ВМ (443→8767, роли admin/agent/member/guest, инвайты-ссылки, rate-limit, P0 traversal fixed, auth_gate.py + dashboard-server.py); sign-lab (варианты Леонардо/Паганель); job_search_results_salary.json; favicon-32x32 на всех экранах, BOM вычищен с 37 файлов, пинг-лог витрины и scratch/ вне git | generation bump: платформа получила институты управления | —"
+    "2026-11-20 | release 1.9.0: поколение «Институты» — Зал правления (council.html + council.js + /api/council/*, council_dispatch.py, диспуты через шлюз :31415, шкала CEO-0..5, Соломон модератор CEO-1, собрание #1 «Деньги к 04.12»), Зал стендапа (standup.html, доклады в standup-data.json), Команда eVo (staff-table.html — живая SVG-оргсхема: CEO-атом с ломаными орбитами, фон = карта мира с потоками); auth-gate на ВМ (443→8767, роли admin/agent/member/guest, инвайты-ссылки, rate-limit, P0 traversal fixed, auth_gate.py + dashboard-server.py); sign-lab (варианты Леонардо/Паганель); job_search_results_salary.json; favicon-32x32 на всех экранах, BOM вычищен с 37 файлов, пинг-лог витрины и scratch/ вне git | generation bump: платформа получила институты управления | —",
+    "2026-11-22 | штат v7 (estate-staff.json): поля island/resident_of у 18 членов — домены хозяев E-042 закреплены (Бэрримор/mainEstate, Холмс/holmesStudy, Ватсон/memoryLibrary, Гефест/aiSandbox, Магеллан/navigator, Сайрус Смит/workshop, Немо/harbor, Паганель/knowledgeArchive, Бендер/tradingQuarter, Синдбад/sinbadMarket, Леонардо/leonardoStudy, Maelstorm — три острова массивом), Хантер — резидент Магеллана (E-041); модалки островов дашборда показывают «👑 Хозяин» + жильцов (app.js v21, кэш /api/staff; фикс: резидент с заполненным resident_of не считается хозяином — Хантер на navigator раньше Магеллана в списке); README каталога паспортов актуализирован (состояние на 22.11) | закрыт кадровый хвост трудоустройства хозяев островов (E-042, E-060) | —"
   ],
   "tasks": {
     "urgent": [
@@ -1990,11 +1990,13 @@ window.EVO_BRIEF = {
   },
   "git": {
     "branch": "main",
-    "lastCommit": "abe0e70 Release 1.9.0: version bump + changelog (поколение «Институты»: залы правления/стендапа, Команда eVo, auth-gate)",
-    "dirtyFiles": 32
+    "lastCommit": "668a9be Марафон L07: штат v4 — строка «Хозяин» в карточках сотрудников (v7 был в 7015b23); app.js v22",
+    "dirtyFiles": 5
   },
   "agent": {
-    "error": "LLM gateway HTTP 503 {\"error\":{\"message\":\"No candidate model has a configured, usable provider key. Add provider API keys in the dashboard. All models exhausted. Add more API keys or wait for rate limits to reset. 429 mod"
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "summary": "Дата: 2026-11-22. Фокус: запуск Kwork-конвейера (профиль Sovereign → 3 кворка из proposals/2026-11-08/kwork-launch.md → первые отклики на Бирже) и параллельно Payoneer с UZ-привязкой для Askable. Состояние: 27 активных карточек в таск-лиджере; по санкциям Sovereign — пилот Рокфеллера и/или выбор мира из drafts, зафиксировать сессию 08–09.11 в LOG.md. Последний релиз (22.11): штат v7 — 18 участников с закреплёнными островами (E-042), Хантер резидент Магеллана (E-041), модалки показывают хозяев и жильцов. Срочные задачи (6): шум авто-коммитов Холмса, Kali-лаборатория, мастер-пароль KeePassXC, радар денег/заказы, ротация LangSmith/FreeLLMAPI, утеря hh-вакансий на дашборде. Git: main, последний коммит 668a9be (штат v4), 5 грязных файлов. Переписка: 0 заметок за сутки, последняя — демо-заметка Холмса→Хантера про 157 вакансий.",
+    "nextStep": "Запустить Kwork-конвейер: выложить 3 кворка из Workspace/private/proposals/2026-11-08/kwork-launch.md под профилем Sovereign и начать сбор первых откликов на Бирже запросов."
   },
-  "_sourceFingerprint": "0a7065aab5cd7e52e70ac74ee6707479dc8d8bc4712b0902caf6ef31f6fe5b72"
+  "_sourceFingerprint": "5190090f5965836b9c02422590f4b6279ec6297a5e104ec15e8d4cab7dcc37e8"
 };

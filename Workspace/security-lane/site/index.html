@@ -5,128 +5,265 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>POLYGON.SEC — аудит веб-приложений, hardening, мониторинг уязвимостей</title>
 <style>
-  :root { --bg:#0a0e14; --panel:#0d131d; --panel2:#101826; --ink:#e4e6e9; --mut:#8a93a0;
-          --grn:#3ddc84; --cyan:#28d3fe; --red:#f87171;
-          --line:rgba(228,230,233,.10); --grid:rgba(228,230,233,.03);
+  :root { --bg:#0a0e14; --panel:rgba(13,19,29,.82); --panel2:rgba(16,24,38,.9); --ink:#e4e6e9; --mut:#8a93a0;
+          --grn:#3ddc84; --cyan:#28d3fe; --red:#f87171; --blue:#60a5fa; --amber:#fbbf24; --pur:#a78bfa;
+          --line:rgba(228,230,233,.11); --grid:rgba(228,230,233,.065);
           --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
   * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--ink); font:15px/1.55 Inter,system-ui,'Segoe UI',sans-serif; }
+  body { color:var(--ink); font:15px/1.55 Inter,system-ui,'Segoe UI',sans-serif;
+    background:linear-gradient(180deg, #0d1c19 0%, #0a1220 34%, var(--bg) 58%, #120c22 88%, #170d2b 100%) fixed; }
+
+  /* фон: сетка с фокусом кверху + цветные пятна с дрейфом */
   body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
     background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-    background-size:44px 44px; }
+    background-size:44px 44px;
+    -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 0%, #000 25%, transparent 92%);
+    mask-image:radial-gradient(ellipse 90% 70% at 50% 0%, #000 25%, transparent 92%); }
+  .glow { position:fixed; border-radius:50%; pointer-events:none; z-index:0; }
+  .g1 { top:-220px; right:-160px; width:720px; height:720px; background:radial-gradient(circle, rgba(61,220,132,.17), transparent 62%);
+        animation:drift1 24s ease-in-out infinite alternate; }
+  .g2 { top:500px; left:-300px; width:760px; height:760px; background:radial-gradient(circle, rgba(40,211,254,.15), transparent 62%);
+        animation:drift2 30s ease-in-out infinite alternate; }
+  .g3 { bottom:-280px; right:2%; width:740px; height:740px; background:radial-gradient(circle, rgba(167,139,250,.17), transparent 62%);
+        animation:drift3 27s ease-in-out infinite alternate; }
+  .g4 { bottom:12%; left:-260px; width:640px; height:640px; background:radial-gradient(circle, rgba(251,191,36,.10), transparent 62%);
+        animation:drift2 34s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform:translate(-70px,50px) scale(1.08); } }
+  @keyframes drift2 { to { transform:translate(60px,-45px) scale(1.1); } }
+  @keyframes drift3 { to { transform:translate(-55px,-60px) scale(1.06); } }
+
   .wrap { max-width:1200px; margin:0 auto; padding:0 28px; position:relative; z-index:1; }
   a { color:var(--ink); text-decoration:none; }
-  .mono { font-family:var(--mono); }
+  .cut { clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
 
   /* NAV */
-  nav { display:flex; align-items:center; gap:26px; padding:16px 0; border-bottom:1px solid var(--line);
+  nav { display:flex; align-items:center; gap:26px; padding:16px 0; position:relative;
         font-family:var(--mono); font-size:13px; }
+  nav::after { content:''; position:absolute; left:0; right:0; bottom:0; height:1px;
+        background:linear-gradient(90deg, var(--grn), var(--cyan) 30%, var(--pur) 60%, transparent 85%); opacity:.55; }
   .logo { font-weight:700; letter-spacing:.06em; font-size:14px; }
   .logo b { color:var(--grn); font-weight:700; }
   .nav-links { display:flex; gap:20px; color:var(--mut); flex:1; }
-  .nav-links a:hover { color:var(--ink); }
+  .nav-links a:hover { color:var(--grn); }
+  .themes { display:flex; align-items:center; }
+  .tsel { background:var(--panel2); border:1px solid var(--line); color:var(--ink);
+          font:600 12px/1 var(--mono); padding:7px 10px; border-radius:6px; cursor:pointer; }
+  .tsel:focus { outline:1px solid var(--grn); }
+  .tsel option { background:#0d131d; color:#e4e6e9; }
   .nav-cta { border:1px solid var(--grn); color:var(--grn); padding:6px 14px; border-radius:6px; font-size:12.5px; }
-  .nav-cta:hover { background:rgba(61,220,132,.08); }
+  .nav-cta:hover { background:rgba(61,220,132,.1); }
 
-  /* HERO */
-  .hero { display:grid; grid-template-columns:1fr 1.05fr; gap:36px; padding:44px 0 40px; align-items:start; }
-  .over { color:var(--cyan); font:500 12px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; margin-bottom:16px; }
-  h1 { font-size:31px; line-height:1.22; font-weight:650; letter-spacing:-.01em; margin-bottom:14px; }
+  /* ТЕМА: осенний вечер — медь и багрянец заката (сестра ночи) */
+  body[data-theme=evening] {
+    background:linear-gradient(180deg, #191009 0%, #1d1209 30%, #140e0b 55%, #170f14 80%, #1c0f18 100%) fixed;
+    --panel:rgba(22,16,11,.84); --panel2:rgba(30,21,14,.92);
+    --ink:#f2e8dc; --mut:#a89784;
+    --line:rgba(242,232,220,.12); --grid:rgba(242,232,220,.06);
+    --grn:#e8a13d; --cyan:#a8c5d4; --pur:#c4785a; }
+  body[data-theme=evening] .glow.g1 { background:radial-gradient(circle, rgba(240,140,60,.15), transparent 62%); }
+  body[data-theme=evening] .glow.g2 { background:radial-gradient(circle, rgba(200,90,50,.11), transparent 62%); }
+  body[data-theme=evening] .glow.g3 { background:radial-gradient(circle, rgba(180,60,60,.10), transparent 62%); }
+  body[data-theme=evening] .glow.g4 { background:radial-gradient(circle, rgba(150,165,190,.08), transparent 62%); }
+  body[data-theme=evening] .nav::after, body[data-theme=evening] nav::after {
+    background:linear-gradient(90deg, rgba(232,161,61,.6), rgba(168,197,212,.3) 45%, transparent 85%); }
+  body[data-theme=evening] .sec-head::after {
+    background:linear-gradient(90deg, rgba(232,161,61,.45), rgba(168,197,212,.2) 45%, transparent 80%); }
+  body[data-theme=evening] .off-cta { background:linear-gradient(120deg, rgba(232,161,61,.9), rgba(196,90,54,.86)); }
+  body[data-theme=evening] .btn { background:var(--grn); color:#241505; }
+  body[data-theme=evening] .btn:hover { background:#f0b25a; }
+  body[data-theme=evening] .mini-btn { background:#241505; color:#e8a13d; }
+  body[data-theme=evening] .mini-btn:hover { background:#3a2609; }
+
+  /* ТЕМА: зимнее утро — ледяная сталь и иней (сестра ночи) */
+  body[data-theme=winter] {
+    background:linear-gradient(180deg, #0d1722 0%, #0e1c2b 30%, #0b1622 55%, #0e1d2d 80%, #12243a 100%) fixed;
+    --panel:rgba(13,23,35,.84); --panel2:rgba(17,29,45,.92);
+    --ink:#e2eaf2; --mut:#8fa3b8;
+    --line:rgba(226,234,242,.12); --grid:rgba(226,234,242,.055);
+    --grn:#5eead4; --cyan:#93c5fd; --pur:#a5b4fc; }
+  body[data-theme=winter] .glow.g1 { background:radial-gradient(circle, rgba(147,197,253,.13), transparent 62%); }
+  body[data-theme=winter] .glow.g2 { background:radial-gradient(circle, rgba(226,232,240,.07), transparent 62%); }
+  body[data-theme=winter] .glow.g3 { background:radial-gradient(circle, rgba(59,130,246,.11), transparent 62%); }
+  body[data-theme=winter] .glow.g4 { background:radial-gradient(circle, rgba(125,211,252,.08), transparent 62%); }
+  body[data-theme=winter] nav::after {
+    background:linear-gradient(90deg, rgba(94,234,212,.55), rgba(147,197,253,.3) 45%, transparent 85%); }
+  body[data-theme=winter] .sec-head::after {
+    background:linear-gradient(90deg, rgba(94,234,212,.4), rgba(147,197,253,.22) 45%, transparent 80%); }
+  body[data-theme=winter] .off-cta { background:linear-gradient(120deg, rgba(94,234,212,.88), rgba(147,197,253,.85)); }
+  body[data-theme=winter] .btn { background:var(--grn); color:#052a24; }
+  body[data-theme=winter] .btn:hover { background:#74f0d4; }
+  body[data-theme=winter] .mini-btn { background:#052a24; color:#5eead4; }
+  body[data-theme=winter] .mini-btn:hover { background:#0a4438; }
+
+  /* HERO-заголовок */
+  .head { display:flex; align-items:flex-end; gap:24px; flex-wrap:wrap; padding:38px 0 22px; }
+  .head .hgroup { flex:1; min-width:420px; }
+  .over { color:var(--cyan); font:500 12px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; margin-bottom:12px; }
+  h1 { font-size:26px; line-height:1.25; font-weight:650; letter-spacing:-.01em; }
   h1 b { color:var(--grn); font-weight:650; }
-  .sub { color:var(--mut); font-size:15px; max-width:480px; margin-bottom:20px; }
-  .hero-facts { font:13px/2.1 var(--mono); color:var(--mut); margin-top:22px; border-top:1px solid var(--line); }
-  .hero-facts i { color:var(--grn); font-style:normal; margin-right:8px; }
+  .sub { color:var(--mut); font-size:14px; margin-top:8px; max-width:560px; }
   .btn { display:inline-block; font:600 13.5px/1 var(--mono); padding:11px 20px; border-radius:6px;
          background:var(--grn); color:#06240f; }
   .btn:hover { background:#2fc974; }
   .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--ink); }
   .btn.ghost:hover { border-color:var(--grn); color:var(--grn); background:transparent; }
-  .cta-row { display:flex; gap:10px; }
+  .cta-row { display:flex; gap:10px; flex-direction:column; }
 
-  /* терминал */
-  .term { background:#0b1018; border:1px solid var(--line); border-radius:8px; overflow:hidden;
-          font:12.5px/1.8 var(--mono); }
-  .term-head { display:flex; gap:6px; align-items:center; padding:9px 13px; border-bottom:1px solid var(--line); background:var(--panel); }
-  .dot { width:10px; height:10px; border-radius:50%; } .d1{background:#ff5f57}.d2{background:#febc2e}.d3{background:#28c840}
-  .term-title { color:var(--mut); font-size:11.5px; margin-left:8px; }
-  .term-body { padding:14px 16px 16px; min-height:210px; }
-  .term-line { display:none; white-space:pre-wrap; }
-  .term-line.on { display:block; animation:fin .2s ease-out; }
-  @keyframes fin { from{opacity:0} to{opacity:1} }
-  .t-p{color:var(--grn);font-weight:700} .t-c{color:var(--ink)} .t-o{color:var(--mut)}
-  .t-red{color:var(--red)} .t-grn{color:var(--grn)} .t-cy{color:var(--cyan)}
-  .cursor { display:inline-block; width:8px; height:14px; background:var(--grn); vertical-align:-2px; animation:blink 1s steps(2) infinite; }
-  @keyframes blink { 50%{opacity:0} }
+  /* ОПЕРАТИВНАЯ КАРТА */
+  .mapbox { background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .mapbox .map-head { display:flex; align-items:center; gap:8px; padding:9px 14px; border-bottom:1px solid var(--line);
+        font:600 11px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--mut); }
+  .mapbox .map-head b { color:var(--ink); font-weight:600; }
+  .mapbox .map-head .live { margin-left:auto; color:var(--grn); font-weight:600; letter-spacing:.05em; }
+  .mapbox .map-head .live::before { content:'●'; font-size:8px; margin-right:6px; animation:pulse 2s infinite; }
+  .map-scroll { overflow-x:auto; }
+  .map { display:block; min-width:880px; width:100%; height:auto; font-family:var(--mono); }
+  .map text { font-family:var(--mono); }
+  .map .w { fill:var(--ink); } .map .wm { fill:var(--mut); }
+  .map .wf { font-weight:700; }
+  .map .frame { fill:none; stroke:var(--line); stroke-width:1; }
+  .map .op-core { fill:var(--red); }
+  .map .op-ring { fill:none; stroke:var(--red); stroke-opacity:.55; stroke-width:1.5; }
+  .map .op-halo { fill:none; stroke:var(--red); stroke-opacity:.35; transform-box:fill-box; transform-origin:center;
+        animation:halo 3s ease-out infinite; }
+  @keyframes halo { 0% { transform:scale(1); opacity:.8; } 100% { transform:scale(1.9); opacity:0; } }
+  .map .tgt-box { fill:var(--panel2); stroke:var(--line); rx:10; }
+  .map .tgt-t { fill:none; stroke:var(--line); }
+  .map .srv-ok { fill:var(--grn); }
+  .map .route { fill:none; stroke-width:1.4; stroke-dasharray:5 6; opacity:.75; }
+  .map .r1 { stroke:var(--red); } .map .r2 { stroke:var(--cyan); } .map .r3 { stroke:var(--grn); }
+  .map .pkt { filter:none; }
+  .map .pk1 { fill:var(--red); } .map .pk2 { fill:var(--cyan); } .map .pk3 { fill:var(--grn); }
+  .map .rtag { fill:var(--panel2); stroke:var(--line); rx:6; }
+  .map .rt1 { fill:var(--red); font-weight:700; } .map .rt2 { fill:var(--cyan); font-weight:700; } .map .rt3 { fill:var(--grn); font-weight:700; }
+  .map .grade { fill:var(--mut); font-size:10px; letter-spacing:.08em; }
+  .map .shield { fill:none; stroke:var(--grn); stroke-opacity:.6; }
 
   /* статус полигона */
   .status { display:grid; grid-template-columns:repeat(6,1fr); border:1px solid var(--line); border-radius:8px;
-            background:var(--panel); font:12.5px/1.4 var(--mono); overflow:hidden; margin-bottom:8px; }
+            background:var(--panel); font:12.5px/1.4 var(--mono); overflow:hidden; margin-top:10px; }
   .st { padding:12px 16px; border-right:1px solid var(--line); }
   .st:last-child { border-right:none; }
   .st .k { color:var(--mut); display:block; margin-bottom:4px; font-size:11px; letter-spacing:.05em; }
   .st .v { color:var(--ink); font-weight:600; }
   .st .on { color:var(--grn); } .st .on::before { content:'●'; font-size:8px; margin-right:6px; animation:pulse 2s infinite; }
   @keyframes pulse { 50%{opacity:.35} }
-  .st .cy { color:var(--cyan); }
+  .st .cy { color:var(--cyan); } .st .rd { color:var(--red); }
 
   /* секции */
-  .sec { padding:46px 0 10px; }
-  .sec-head { display:flex; align-items:baseline; gap:14px; border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:20px; }
-  .sec-num { color:var(--grn); font:600 12px/1 var(--mono); }
-  .sec-title { font:600 13px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--ink); }
+  .sec { padding:44px 0 8px; }
+  .sec-head { display:flex; align-items:baseline; gap:12px; position:relative; padding-bottom:12px; margin-bottom:22px; }
+  .sec-head::after { content:''; position:absolute; left:0; right:0; bottom:0; height:1px;
+        background:linear-gradient(90deg, rgba(61,220,132,.45), rgba(40,211,254,.25) 45%, transparent 80%); }
+  .sec-num { color:var(--mut); font:600 12px/1 var(--mono); }
+  .sec-cmd { font:600 13px/1 var(--mono); letter-spacing:.02em; color:var(--ink); }
+  .sec-cmd .pr { color:var(--grn); font-weight:700; }
+  .sec-cmd .fl { color:var(--mut); font-weight:400; }
   .sec-note { color:var(--mut); font:12px/1 var(--mono); margin-left:auto; }
 
-  /* услуги */
-  .offers { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
-  .off { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
-  .off:hover { border-color:rgba(61,220,132,.45); }
-  .off .num { color:var(--mut); font:600 11px/1 var(--mono); }
-  .off h3 { font-size:15px; font-weight:600; margin:10px 0 6px; }
-  .price { font:600 13px/1 var(--mono); color:var(--grn); }
+  /* УСЛУГИ — узлы на шине */
+  .bus { position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:12px; padding-top:30px; }
+  .bus::before { content:''; position:absolute; top:12px; left:3%; right:3%; height:1px;
+        background:linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent); }
+  .bn { position:relative; }
+  .bn::before { content:''; position:absolute; top:-24px; left:50%; margin-left:-5px; width:10px; height:10px;
+        border-radius:50%; background:var(--c,var(--grn)); box-shadow:0 0 0 4px rgba(61,220,132,0); transition:box-shadow .2s; }
+  .bn::after { content:''; position:absolute; top:-24px; left:50%; margin-left:-5px; width:10px; height:10px;
+        border-radius:50%; border:1px solid var(--c,var(--grn)); opacity:0; }
+  .bn:hover::after { opacity:.9; animation:halo 1.6s ease-out infinite; }
+  .off { background:var(--panel); border:1px solid var(--line); border-top:2px solid var(--c,var(--grn));
+         border-radius:8px; padding:15px; position:relative; overflow:hidden; display:block;
+         transition:transform .2s, border-color .2s; }
+  .off:hover { transform:translateY(-3px); border-color:var(--c,var(--grn)); }
+  .off .num { color:var(--c,var(--grn)); font:600 11px/1 var(--mono); }
+  .off h3 { font-size:15px; font-weight:600; margin:9px 0 6px; }
+  .price { font:600 13px/1 var(--mono); color:var(--c,var(--grn)); }
   .price small { color:var(--mut); font-weight:400; }
   .off p { color:var(--mut); font-size:13px; margin-top:8px; }
+  .off p b { color:var(--ink); font-weight:600; }
+  .sp2 { grid-column:span 2; }
+  .off-cta { background:linear-gradient(120deg, rgba(61,220,132,.92), rgba(40,211,254,.88));
+             border:none; color:#06240f; display:flex; flex-direction:column; justify-content:center; }
+  .off-cta .num { color:rgba(6,36,15,.65); }
+  .off-cta h3 { color:#06240f; }
+  .off-cta p { color:rgba(6,36,15,.75); }
+  .off-cta p b { color:#06240f; }
+  .off-cta .mini-btn { align-self:flex-start; margin-top:12px; background:#06240f; color:#3ddc84;
+        font:600 12.5px/1 var(--mono); padding:9px 16px; border-radius:6px; }
+  .off-cta .mini-btn:hover { background:#0a3318; }
+  .off-cta::before, .off-cta::after { display:none; }
 
-  /* разборы — лог */
+  /* РАЗБОРЫ — маршрутные листы */
   .reports { border:1px solid var(--line); border-radius:8px; background:var(--panel); overflow:hidden;
              font-family:var(--mono); }
-  .rp { display:grid; grid-template-columns:96px 108px 1fr 110px 30px; gap:12px; align-items:center;
-        padding:13px 16px; border-bottom:1px solid var(--line); font-size:13px; }
+  .rp { display:grid; grid-template-columns:96px 34px 108px 1fr 110px 30px; gap:10px; align-items:center;
+        padding:13px 16px 13px 14px; border-bottom:1px solid var(--line); font-size:13px;
+        border-left:2px solid var(--c,var(--cyan)); transition:transform .15s, background .15s; }
   .rp:last-child { border-bottom:none; }
-  .rp:hover { background:var(--panel2); }
+  .rp:hover { background:var(--panel2); transform:translateX(4px); }
   .rp .id { color:var(--mut); font-size:12px; }
-  .rp .name { font-family:Inter,system-ui,sans-serif; font-size:14px; font-weight:600; }
-  .rp .name span { display:block; color:var(--mut); font-size:12.5px; font-weight:400; margin-top:3px; }
-  .rp .arrow { color:var(--grn); text-align:right; }
-  .badge { font:600 10.5px/1 var(--mono); letter-spacing:.05em; padding:4px 9px; border-radius:4px; text-align:center; }
+  .rp .path { display:flex; align-items:center; }
+  .rp .path i { width:7px; height:7px; border-radius:50%; background:var(--c,var(--cyan)); flex:none; }
+  .rp .path u { flex:1; height:1px; background:linear-gradient(90deg, var(--c,var(--cyan)), transparent); text-decoration:none; }
+  .badge { font:600 10.5px/1 var(--mono); letter-spacing:.05em; padding:4px 9px; border-radius:4px; text-align:center; white-space:nowrap; }
   .b-crit { background:rgba(248,113,113,.12); color:var(--red); border:1px solid rgba(248,113,113,.35); }
   .b-mid  { background:rgba(40,211,254,.10); color:var(--cyan); border:1px solid rgba(40,211,254,.35); }
+  .rp .name { font-family:Inter,system-ui,sans-serif; font-size:14px; font-weight:600; }
+  .rp .name span { display:block; color:var(--mut); font-size:12.5px; font-weight:400; margin-top:3px; }
   .rp .vec { color:var(--mut); font-size:12px; }
+  .rp .arrow { color:var(--c,var(--grn)); text-align:right; }
 
   /* принципы */
   .princ { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  .pr { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
-  .pr .n { color:var(--grn); font:600 11px/1 var(--mono); }
+  .pr { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px;
+        transition:border-color .2s; }
+  .pr:hover { border-color:var(--pc); }
+  .pr .n { color:var(--pc,var(--grn)); font:600 11px/1 var(--mono); }
   .pr h3 { font-size:14.5px; font-weight:600; margin:9px 0 5px; }
   .pr p { color:var(--mut); font-size:13px; }
 
+  /* терминал */
+  .term { background:#0b1018; border:1px solid var(--line); border-radius:8px; overflow:hidden;
+          font:12.5px/1.8 var(--mono); }
+  .term-head { display:flex; gap:6px; align-items:center; padding:9px 13px; border-bottom:1px solid #1a2334; background:#101826; }
+  .dot { width:10px; height:10px; border-radius:50%; } .d1{background:#ff5f57}.d2{background:#febc2e}.d3{background:#28c840}
+  .term-title { color:var(--mut); font-size:11.5px; margin-left:8px; }
+  .term-body { padding:14px 16px 16px; min-height:170px; }
+  .term-line { display:none; white-space:pre-wrap; }
+  .term-line.on { display:block; animation:fin .2s ease-out; }
+  @keyframes fin { from{opacity:0} to{opacity:1} }
+  .t-p{color:var(--grn);font-weight:700} .t-c{color:#e4e6e9} .t-o{color:#8a93a0}
+  .t-red{color:var(--red)} .t-grn{color:var(--grn)} .t-cy{color:var(--cyan)}
+  .duo { display:grid; grid-template-columns:1.15fr .85fr; gap:12px; align-items:stretch; }
+  .facts { display:flex; flex-direction:column; justify-content:center; gap:10px; }
+  .fact { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 16px;
+          font:13px/1.7 var(--mono); color:var(--mut); }
+  .fact i { color:var(--grn); font-style:normal; margin-right:8px; }
+  .fact b { color:var(--ink); font-weight:600; }
+
   /* CTA */
   .final { display:flex; align-items:center; gap:20px; border:1px solid var(--line); border-radius:8px;
-           background:var(--panel); padding:20px 24px; margin:48px 0 0; }
+           background:linear-gradient(120deg, rgba(61,220,132,.07), transparent 40%), var(--panel);
+           padding:20px 24px; margin:44px 0 0; }
   .final .lbl { font:600 12px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--grn); white-space:nowrap; }
   .final p { color:var(--mut); font-size:14px; flex:1; }
   .final .btn { white-space:nowrap; }
-  .foot { font:11.5px/1.7 var(--mono); color:var(--mut); padding:22px 0 40px; }
+  .foot { font:11.5px/1.9 var(--mono); color:var(--mut); padding:22px 0 40px; }
+  .foot .bye { color:var(--grn); }
   @media (max-width:980px){
-    .hero { grid-template-columns:1fr; }
+    .duo { grid-template-columns:1fr; }
     .status { grid-template-columns:repeat(3,1fr); }
     .st:nth-child(3n) { border-right:none; }
-    .offers { grid-template-columns:repeat(2,1fr); }
-    .rp { grid-template-columns:90px 100px 1fr 30px; }
-    .rp .vec { display:none; }
+    .bus { grid-template-columns:repeat(2,1fr); }
+    .sp2 { grid-column:span 2; }
+    .rp { grid-template-columns:80px 100px 1fr 30px; }
+    .rp .path, .rp .vec { display:none; }
+    .head { flex-direction:column; align-items:flex-start; }
   }
 </style>
 </head>
 <body>
+<div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><div class="glow g4"></div>
 <div class="wrap">
 
   <nav>
@@ -134,82 +271,150 @@
     <div class="nav-links">
       <a href="#offers">услуги</a><a href="#reports">разборы</a><a href="#principles">принципы</a>
     </div>
+    <div class="themes" title="Цветовая тема">
+      <select id="themeSel" class="tsel" aria-label="Цветовая тема">
+        <option value="night">● ночь — полигон</option>
+        <option value="evening">● осень — тёплый вечер</option>
+        <option value="winter">● зима — морозное утро</option>
+      </select>
+    </div>
     <a class="nav-cta" href="https://t.me/cuculinshtain">t.me/cuculinshtain →</a>
   </nav>
 
-  <div class="hero">
-    <div>
-      <div class="over">// практика безопасности · полигон → продакшн</div>
-      <h1>Аудит веб-приложений и hardening серверов — <b>по методике боевого полигона</b></h1>
-      <p class="sub">Наш стенд — WordPress, Keycloak, PostgreSQL, Redis и 159 семейств реальных CVE.
-      На нём мы ломаем своё и отрабатываем закрытие — тем же чек-листом защищаем вас.</p>
-      <div class="cta-row">
-        <a class="btn" href="https://t.me/cuculinshtain">Запросить аудит</a>
-        <a class="btn ghost" href="#reports">Разборы</a>
-      </div>
-      <div class="hero-facts">
-        <div><i>›</i>срок аудита: 2–4 дня, отчёт — чек-лист, готовый к закрытию</div>
-        <div><i>›</i>кейсы sanitized: учебный стенд, без реальных координат</div>
-      </div>
+  <div class="head">
+    <div class="hgroup">
+      <div class="over">// оперативная карта · полигон → продакшн</div>
+      <h1>Мы ломаем <b>свой</b> стенд каждую неделю — ваш сервер защищаем тем же маршрутом</h1>
+      <p class="sub">Слева — наш оператор, справа — мишень. Каждая линия — реальный прогон с полигона,
+      закрытый отчётом-чек-листом. Тем же маршрутом защищаем вас.</p>
     </div>
-    <div class="term">
-      <div class="term-head"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span>
-        <span class="term-title">operator@polygone: ~/recon</span></div>
-      <div class="term-body">
-        <div class="term-line"><span class="t-p">$</span> <span class="t-c">nmap -sV --top-ports 100 target.corp</span></div>
-        <div class="term-line"><span class="t-o">  6379/tcp  open  redis   </span><span class="t-red">без пароля — PONG</span></div>
-        <div class="term-line"><span class="t-o">  80/tcp    open  http    WordPress </span><span class="t-cy">xmlrpc: ON</span></div>
-        <div class="term-line"><span class="t-p">$</span> <span class="t-c">hydra -L users.txt -P top30.txt wp-login</span></div>
-        <div class="term-line"><span class="t-red">  [4.5s]</span> <span class="t-c">editor : dragon</span> <span class="t-o">← пароль из словаря</span></div>
-        <div class="term-line"><span class="t-p">$</span> <span class="t-c">redis-cli ping</span></div>
-        <div class="term-line"><span class="t-grn">  PONG</span> <span class="t-o">← привет, сессии и кэш</span></div>
-        <div class="term-line"><span class="t-o">  алертов на стороне жертвы: </span><span class="t-grn">0</span><span class="cursor"></span></div>
-      </div>
+    <div class="cta-row">
+      <a class="btn" href="https://t.me/cuculinshtain">Запросить аудит</a>
+      <a class="btn ghost" href="#reports">Маршруты разборов</a>
     </div>
   </div>
 
-  <div class="status">
+  <!-- ОПЕРАТИВНАЯ КАРТА ПОЛИГОНА -->
+  <div class="mapbox cut">
+    <div class="map-head"><b>POLYGON.SEC · оперативная карта</b><span>wp · kc · pg · redis · 159 cve-семейств</span>
+      <span class="live">map live</span></div>
+    <div class="map-scroll">
+    <svg class="map" viewBox="0 0 1160 470" role="img" aria-label="Оперативная карта полигона">
+      <defs>
+        <path id="rt1" d="M170,205 C 380,90 640,90 985,190"/>
+        <path id="rt2" d="M170,235 C 430,238 700,238 985,225"/>
+        <path id="rt3" d="M985,255 C 700,370 430,370 170,262"/>
+      </defs>
+
+      <!-- маршруты -->
+      <use href="#rt1" class="route r1"/>
+      <use href="#rt2" class="route r2"/>
+      <use href="#rt3" class="route r3"/>
+
+      <!-- пакеты -->
+      <circle class="pkt pk1" r="4.5"><animateMotion dur="7s" repeatCount="indefinite" rotate="auto"><mpath href="#rt1"/></animateMotion></circle>
+      <circle class="pkt pk1" r="3"><animateMotion dur="9s" begin="-3.5s" repeatCount="indefinite"><mpath href="#rt1"/></animateMotion></circle>
+      <circle class="pkt pk2" r="4"><animateMotion dur="10s" begin="-2s" repeatCount="indefinite"><mpath href="#rt2"/></animateMotion></circle>
+      <circle class="pkt pk3" r="4.5"><animateMotion dur="8s" repeatCount="indefinite"><mpath href="#rt3"/></animateMotion></circle>
+
+      <!-- метки маршрутов -->
+      <g>
+        <rect class="rtag" x="420" y="52" width="230" height="26" rx="6"/>
+        <text class="rt1" x="432" y="69" font-size="11">REPORT-01 · CRITICAL ×3 · 21.11</text>
+        <rect class="rtag" x="500" y="222" width="238" height="26" rx="6"/>
+        <text class="rt2" x="512" y="239" font-size="11">REPORT-02 · RECON · log4j→jenkins</text>
+        <rect class="rtag" x="452" y="398" width="252" height="26" rx="6"/>
+        <text class="rt3" x="464" y="415" font-size="11">ЗАЩИТА · чек-лист закрытия · 1 день</text>
+      </g>
+
+      <!-- ОПЕРАТОР -->
+      <g>
+        <circle class="op-halo" cx="120" cy="235" r="34"/>
+        <circle class="op-ring" cx="120" cy="235" r="34"/>
+        <circle class="op-core" cx="120" cy="235" r="9"/>
+        <text class="w wf" x="120" y="292" text-anchor="middle" font-size="12">ОПЕРАТОР</text>
+        <text class="wm" x="120" y="310" text-anchor="middle" font-size="10">polygone@red</text>
+        <text class="wm" x="120" y="326" text-anchor="middle" font-size="10">разведка · эксплуатация · отчёт</text>
+      </g>
+
+      <!-- СТЕНД МИШЕНИ -->
+      <g>
+        <rect class="tgt-box" x="975" y="146" width="160" height="150" rx="10"/>
+        <text class="w wf" x="1055" y="170" text-anchor="middle" font-size="12">СТЕНД МИШЕНИ</text>
+        <line class="tgt-t" x1="990" y1="180" x2="1120" y2="180"/>
+        <g font-size="10">
+          <circle class="srv-ok" cx="996" cy="200" r="3.5"/><text class="w" x="1006" y="204">WordPress</text><text class="wm" x="1120" y="204" text-anchor="end" font-size="9">:8080</text>
+          <circle class="srv-ok" cx="996" cy="224" r="3.5"/><text class="w" x="1006" y="228">Keycloak</text><text class="wm" x="1120" y="228" text-anchor="end" font-size="9">:8443</text>
+          <circle class="srv-ok" cx="996" cy="248" r="3.5"/><text class="w" x="1006" y="252">PostgreSQL</text><text class="wm" x="1120" y="252" text-anchor="end" font-size="9">:5432</text>
+          <circle class="srv-ok" cx="996" cy="272" r="3.5"/><text class="w" x="1006" y="276">Redis</text><text class="wm" x="1120" y="276" text-anchor="end" font-size="9">:6379</text>
+        </g>
+      </g>
+
+      <!-- опорные подписи -->
+      <text class="grade" x="120" y="30">ЗОНА АТАКИ</text>
+      <text class="grade" x="1038" y="30" text-anchor="middle">ЗОНА ЦЕЛИ</text>
+      <line class="frame" x1="330" y1="18" x2="330" y2="452"/>
+      <line class="frame" x1="830" y1="18" x2="830" y2="452"/>
+      <text class="wm" x="580" y="452" text-anchor="middle" font-size="10">каждый прогон = отчёт с воспроизведением и чек-листом закрытия</text>
+    </svg>
+    </div>
+  </div>
+
+  <div class="status cut">
     <div class="st"><span class="k">стенды</span><span class="v on">WP · KC · PG · Redis</span></div>
-    <div class="st"><span class="k">CVE-семейств на полигоне</span><span class="v">159</span></div>
-    <div class="st"><span class="k">векторов / вечер</span><span class="v">5</span></div>
+    <div class="st"><span class="k">CVE-семейств на полигоне</span><span class="v cy">159</span></div>
+    <div class="st"><span class="k">векторов / вечер</span><span class="v rd">5</span></div>
     <div class="st"><span class="k">алертов у «жертвы»</span><span class="v">0</span></div>
     <div class="st"><span class="k">KEV / EPSS радар</span><span class="v on">ON</span></div>
     <div class="st"><span class="k">отчёт</span><span class="v cy">чек-лист · 1 день</span></div>
   </div>
 
   <div class="sec" id="offers">
-    <div class="sec-head"><span class="sec-num">01</span><span class="sec-title">Услуги</span>
+    <div class="sec-head"><span class="sec-num">01</span>
+      <span class="sec-cmd"><span class="pr">$</span> ls <span class="fl">./услуги</span> --nodes</span>
       <span class="sec-note">цены фикс · сроки 2–4 дня</span></div>
-    <div class="offers">
-      <div class="off"><div class="num">SVC-01</div><h3>Аудит веб-приложения</h3>
+    <div class="bus">
+      <div class="bn sp2"><a class="off cut" href="https://t.me/cuculinshtain" style="--c:#3ddc84">
+        <div class="num">SVC-01 · флагман</div><h3>Аудит веб-приложения</h3>
         <div class="price">$80–150</div>
-        <p>Топ-векторы вашей системы + приоритетное закрытие + отчёт человеческим языком.</p></div>
-      <div class="off"><div class="num">SVC-02</div><h3>Hardening сервера</h3>
+        <p>Топ-векторы вашей системы, приоритетное закрытие, отчёт человеческим языком.
+        <b>Входит ретест</b> после фиксов — бесплатно.</p></a></div>
+      <div class="bn"><a class="off cut" href="https://t.me/cuculinshtain" style="--c:#60a5fa">
+        <div class="num">SVC-02</div><h3>Hardening сервера</h3>
         <div class="price">$100–200</div>
-        <p>Чек-лист из реальных прогонов полигона: Redis без пароля, брутфорс, раскрытие версий, xmlrpc.</p></div>
-      <div class="off"><div class="num">SVC-03</div><h3>Мониторинг уязвимостей</h3>
+        <p>Чек-лист из реальных прогонов полигона: Redis без пароля, брутфорс, xmlrpc.</p></a></div>
+      <div class="bn"><a class="off cut" href="https://t.me/cuculinshtain" style="--c:#fbbf24">
+        <div class="num">SVC-03</div><h3>Мониторинг уязвимостей</h3>
         <div class="price">$20–50 <small>/мес</small></div>
-        <p>Радар по KEV/EPSS/CISA: что из вашего стека эксплуатируется в дикой природе и что чинить первым.</p></div>
-      <div class="off"><div class="num">SVC-04</div><h3>Разбор CVE под ваш стек</h3>
+        <p>Радар KEV/EPSS/CISA: что из вашего стека реально эксплуатируется в дикой природе.</p></a></div>
+      <div class="bn sp2"><a class="off cut" href="https://t.me/cuculinshtain" style="--c:#a78bfa">
+        <div class="num">SVC-04</div><h3>Разбор CVE под ваш стек</h3>
         <div class="price">от $50</div>
-        <p>Новая громкая CVE? Проверяем вас на неё и говорим, надо ли паниковать.</p></div>
+        <p>Новая громкая CVE в новостях? Проверяем вас на неё и говорим, надо ли паниковать.</p></a></div>
+      <div class="bn sp2"><a class="off off-cta sp2" href="https://t.me/cuculinshtain">
+        <div class="num">SVC-00</div><h3>Не знаешь, с чего начать?</h3>
+        <p>Опиши свой стек — предложим план аудита и порядок закрытия. <b>Бесплатно.</b></p>
+        <span class="mini-btn">Написать →</span></a></div>
     </div>
   </div>
 
   <div class="sec" id="reports">
-    <div class="sec-head"><span class="sec-num">02</span><span class="sec-title">Разборы</span>
+    <div class="sec-head"><span class="sec-num">02</span>
+      <span class="sec-cmd"><span class="pr">$</span> cat <span class="fl">./маршруты.log</span></span>
       <span class="sec-note">полные отчёты · sanitized</span></div>
     <div class="reports">
-      <a class="rp" href="/security/case-01.html">
+      <a class="rp" href="/security/case-01.html" style="--c:#f87171">
         <span class="id">REPORT-01</span>
+        <span class="path"><i></i><u></u></span>
         <span class="badge b-crit">CRITICAL ×3</span>
         <span class="name">Вечер пятницы: пять векторов, десять минут до компромета
           <span>Redis без пароля · словарь · xmlrpc · версии в заголовках · карта Keycloak</span></span>
         <span class="vec">5 векторов · 21.11</span>
         <span class="arrow">→</span>
       </a>
-      <a class="rp" href="/security/case-02.html">
+      <a class="rp" href="/security/case-02.html" style="--c:#28d3fe">
         <span class="id">REPORT-02</span>
+        <span class="path"><i></i><u></u></span>
         <span class="badge b-mid">RECON</span>
         <span class="name">Три классических CVE: Log4Shell, Drupalgeddon2, Jenkins
           <span>fingerprint → вектор → закрытие · Solr 8983 · Drupal · Jenkins CLI</span></span>
@@ -220,29 +425,73 @@
   </div>
 
   <div class="sec" id="principles">
-    <div class="sec-head"><span class="sec-num">03</span><span class="sec-title">Принципы</span></div>
+    <div class="sec-head"><span class="sec-num">03</span>
+      <span class="sec-cmd"><span class="pr">$</span> man <span class="fl">./регламент</span></span></div>
     <div class="princ">
-      <div class="pr"><div class="n">01</div><h3>Только с разрешения</h3>
+      <div class="pr cut" style="--pc:#3ddc84"><div class="n">01</div><h3>Только с разрешения</h3>
         <p>Аудит — по письменному разрешению владельца. Чужие серверы не трогаем даже из любопытства.</p></div>
-      <div class="pr"><div class="n">02</div><h3>Показываем, а не пугаем</h3>
+      <div class="pr cut" style="--pc:#28d3fe"><div class="n">02</div><h3>Показываем, а не пугаем</h3>
         <p>Каждая находка — с воспроизведением и объяснением, как её закрывает защитник. Без страшилок.</p></div>
-      <div class="pr"><div class="n">03</div><h3>Чек-лист остаётся у вас</h3>
+      <div class="pr cut" style="--pc:#fbbf24"><div class="n">03</div><h3>Чек-лист остаётся у вас</h3>
         <p>Отчёт написан так, что ваш разработчик закрывает пункты сам — без нас и без второго пентеста.</p></div>
     </div>
   </div>
 
-  <div class="final">
-    <span class="lbl">Доступен для аудита</span>
-    <p>Ответ в течение дня. Пишете — разбираем вектор, даём приоритетный чек-лист закрытия.</p>
+  <div class="sec" id="log">
+    <div class="sec-head"><span class="sec-num">04</span>
+      <span class="sec-cmd"><span class="pr">$</span> tail -f <span class="fl">/var/log/полигон</span></span>
+      <span class="sec-note">живой лог прогона · 21-22.11</span></div>
+    <div class="duo">
+      <div class="term">
+        <div class="term-head"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span>
+          <span class="term-title">operator@polygone: ~/recon</span></div>
+        <div class="term-body">
+          <div class="term-line"><span class="t-p">$</span> <span class="t-c">nmap -sV --top-ports 100 target.corp</span></div>
+          <div class="term-line"><span class="t-o">  6379/tcp  open  redis   </span><span class="t-red">без пароля — PONG</span></div>
+          <div class="term-line"><span class="t-o">  80/tcp    open  http    WordPress </span><span class="t-cy">xmlrpc: ON</span></div>
+          <div class="term-line"><span class="t-p">$</span> <span class="t-c">hydra -L users.txt -P top30.txt wp-login</span></div>
+          <div class="term-line"><span class="t-red">  [4.5s]</span> <span class="t-c">editor : dragon</span> <span class="t-o">← пароль из словаря</span></div>
+          <div class="term-line"><span class="t-p">$</span> <span class="t-c">redis-cli ping</span></div>
+          <div class="term-line"><span class="t-grn">  PONG</span> <span class="t-o">← привет, сессии и кэш</span></div>
+          <div class="term-line"><span class="t-o">  алертов на стороне жертвы: </span><span class="t-grn">0</span></div>
+        </div>
+      </div>
+      <div class="facts">
+        <div class="fact cut"><i>›</i><b>срок аудита:</b> 2–4 дня, отчёт — чек-лист, готовый к закрытию</div>
+        <div class="fact cut"><i>›</i><b>кейсы sanitized:</b> учебный стенд, без реальных координат</div>
+        <div class="fact cut"><i>›</i><b>ретест после фиксов:</b> входит в аудит — бесплатно</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="final cut">
+    <span class="lbl">Установить связь</span>
+    <p>Пишете — разбираем вектор, даём приоритетный чек-лист закрытия. Ответ в течение дня.</p>
     <a class="btn" href="https://t.me/cuculinshtain">Написать в Telegram</a>
   </div>
 
-  <p class="foot">POLYGON.SEC · работаем с учебными и собственными стендами · кейсы sanitized: учебный стенд,
-  никаких реальных координат и паролей</p>
+  <p class="foot">$ logout<br><span class="bye">Connection to polygon.sec closed.</span><br><br>
+  работаем с учебными и собственными стендами · кейсы sanitized: учебный стенд, никаких реальных координат и паролей</p>
 </div>
 
 <script>
 (function(){
+  // темы (day/paper, fleet/phosphor/amber/dusk забракованы Дмитрием — сброс на ночь)
+  var body = document.body;
+  var sel = document.getElementById('themeSel');
+  var GOOD = ['night','evening','winter'];
+  function setTheme(t){
+    if (GOOD.indexOf(t) < 0) t = 'night';
+    if (t === 'night') body.removeAttribute('data-theme'); else body.setAttribute('data-theme', t);
+    try { localStorage.setItem('poly-theme', t); } catch(e){}
+    sel.value = t;
+  }
+  try {
+    var saved = localStorage.getItem('poly-theme');
+    if (saved) setTheme(saved); else sel.value = 'night';
+  } catch(e){}
+  sel.addEventListener('change', function(){ setTheme(sel.value); });
+
   var lines = document.querySelectorAll('.term-line');
   var i = 0;
   function next(){
