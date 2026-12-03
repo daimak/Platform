@@ -2,7 +2,7 @@
 **Главный Дворецкий Estate / Оркестратор Системы (Steward / Chief of Staff)**
 
 **Дата создания:** 2026-10-24  
-**Статус:** Частично активен (работает утренний доклад `tools/barrymore/`; оркестрация субагентами — целевое состояние)  
+**Статус:** Активен (с 2026-12-03 нативный оркестратор: навык `/barrymore` + `tools/barrymore/state_probe.py` + субагенты `.claude/agents/`; утренний доклад через шлюз `tools/barrymore/` остаётся резервом). Подробности: `Docs/Barrymore-Native.md`  
 **Домен:** Estate Core / Operational & Orchestration Contour  
 
 ---

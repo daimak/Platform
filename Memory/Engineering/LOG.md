@@ -583,3 +583,28 @@ Append-only журнал фактически выполненных дейст�
 - Верификация: API отдаёт v7 без рестарта (файл читается с диска); IAB-тест трёх модалок — navigator «Хозяин: Магеллан / Жильцы: Хантер», maelstormAtlas «Maelstorm» (массив работает), holmesStudy «Холмс»; node --check; скриншот гибридный (гоча IAB-переходов) — факт принят по DOM.
 - README каталога (Memory/Agents/README.md): блок «Состояние каталога» переписан с 26.10 на 22.11 — 18 паспортов, закрепление доменов E-042, кадровая истина estate-staff.json v7.
 - Коммит: estate-staff.json + app.js + index.html + README + LOG/CHANGELOG. Чужие M-файлы (security-lane STATUS/site, brief.js, kwork-final/) не тронуты.
+
+## E-061 | 2026-12-03 | Поправка: журнал отстал от git на период 08.11–03.12
+
+- Факт: между E-059 (08.11) и E-060 (22.11) в git ~25 коммитов без записей, среди них релизы 1.8.8, 1.8.81, 1.8.9, 1.8.9.1, 1.9.0 (хроника — в `CHANGELOG.md`). После E-060 — ещё 10 коммитов (Марафон L01–L10, 24.11, 03.12). Источник: Ватсон, `git rev-list --count 7015b23..HEAD`.
+- Это пропуск, а не подмена: история не переписывается; детали релизов брать из `CHANGELOG.md` и git.
+- Сопутствующее: `STATE.md` отставал с 09.11 (1.8.8), `CURRENT.md` — с 22.11; актуализированы 03.12 (см. E-064).
+
+## E-062 | 2026-11-22 | Марафон L01–L10 (запись задним числом по git)
+
+- Коммиты: `6a2ce77` L01 Kwork-пак (3 кворка + отклики); `1bcde52` L05 SECOPS-сводка; `5ba7f6c` L06 брифинг раунда #3; `668a9be` L07 строка «Хозяин» (по сути хвост E-060); `28822b1` L08 «Первая неделя»; `b726518` L09 code-review, 11 фиксов (P1: TG-токен в логах; XSS в штате); `2babeb4` L10 прототип «живой мир». Затем `7c7da12` (24.11): security-lane, sales-lane, brief.js.
+- L02, L03, L04: коммитов нет — **не подтверждено git** (гипотеза: артефакты вне репозитория).
+
+## E-063 | 2026-11-28/29 | Кадровые изменения по слову Sovereign (запись задним числом)
+
+- 28.11: Сайрус Смит → Торвальдс, Паганель → Франклин (id `cyrus-smith`, `paganel` в `estate-staff.json` сохранены). Леонардо — командир проекта Didox Stage.
+- 29.11: Senku — испытательный срок, паспорт `Memory/Agents/Senku.md`.
+- Открыто: штат остался v7 при updated 29.11 (поднимать ли до v8); старые имена в `Memory/Council/board.json` и `Memory/Agents/README.md`; `passport: null` у Senku и Analyst при существующих файлах. Даты 28–29.11 подтверждены только текстом файлов, не git.
+- Коммит всех этих правок — `ab21bac` (03.12); форк `didox-status-board` в git не включён (внутренние адреса работодателя), `3287c5b` — запись в `.gitignore`.
+
+## E-064 | 2026-12-03 | Состояние 1.9.0 + нативный контур Бэрримора + актуализация документов
+
+- Слит `origin/main` (+9 коммитов), `main` = `origin/main` (`3287c5b`). Версия 1.9.0.
+- Нативный контур: навык `/barrymore`, `tools/barrymore/state_probe.py`, агенты `.claude/agents/{holmes,watson,riskscan,franklin,torvalds}.md`, права `.claude/settings.json`; описание — `Docs/Barrymore-Native.md`. Ограничение среды: субагенты не пишут файлы — отчёты сохраняет Бэрримор.
+- Аудит агентов 03.12 (выжимки в `Reports/Report-2026-12-03-fleet-digest.md`): P0/P1 в свежих коммитах нет; открыты P1 (гостевая статика, Origin в auth_gate/dashboard-server) и P2 (`shell=True` в маршруте туннеля, TG-токен в argv).
+- Актуализированы по санкции Sovereign (A+B): `README.md`, `.github/copilot-instructions.md`, `Docs/Map.md` (шапка), `Docs/AI-ONBOARDING.md`, `Memory/Engineering/STATE.md` (блок контроля), `Memory/Context/CURRENT.md`, этот журнал. Не тронуты (решение Sovereign): `PLATFORM.md`, `SYSTEM_SUMMARY.md`.

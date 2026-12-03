@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -I tools/barrymore/state_probe.py*)",
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(git branch*)",
+      "Bash(git rev-list*)",
+      "Bash(git show*)"
+    ],
+    "deny": [
+      "Read(./Workspace/.env)",
+      "Read(./Workspace/.env.*)",
+      "Read(./Workspace/private/**)",
+      "Read(./Workspace/intel/**)",
+      "Read(./Workspace/pentest/**)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/id_ed25519*)",
+      "Read(**/id_rsa*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(git commit*)"
+    ]
+  }
+}
