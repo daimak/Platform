@@ -81,3 +81,6 @@ Docs/SANDBOX-RECON-PLAN-*
 
 # Go build artifacts (evofind benchmark — sources only in git)
 golang_test/evofind.exe
+
+# Didox Stage fork — internal employer network details, local-only
+eVo/dashboard/projects/didox-status-board/
