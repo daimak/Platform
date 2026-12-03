@@ -37,6 +37,8 @@ tools/*_data.json
 tools/_probe_*
 # Personal data (resume etc.) — local only, never commit
 Workspace/private/
+# Employer work tasks — local-only; do not publish internal project details
+Workspace/work-lane/
 
 # Rendered docs with real (private) coordinates — see Docs/TEMPLATING.md
 Docs/generated/

@@ -13,8 +13,6 @@ os.environ.setdefault("LANGSMITH_TRACING", "true")
 os.environ.setdefault("LANGSMITH_ENDPOINT", "https://eu.api.smith.langchain.com")
 os.environ.setdefault("LANGSMITH_AGENT_ID", "platform-evo")
 os.environ.setdefault("LANGSMITH_AGENT_ENVIRONMENT", "local")
-# Заглушка для Anthropic, чтобы убрать раздражающую ошибку авторизации
-os.environ.setdefault("ANTHROPIC_API_KEY", "sk-ant-dummy-key-for-local-dev-only-stop-complaining")
 
 if not os.environ.get("LANGSMITH_API_KEY"):
     print("[WARN] LANGSMITH_API_KEY не найден в Workspace/.env — трассировка может не работать.")
