@@ -330,6 +330,34 @@ def review_ai_usage() -> dict:
     return {"summary": result["summary"], "nextStep": result["nextStep"]}
 
 
+def deterministic_digest() -> dict:
+    """Резервный доклад без LLM: факты из state_probe.py (код, а не пересказ)."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "state_probe", Path(__file__).resolve().parent / "state_probe.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        d = mod.build()
+        g, tk, sv = d["git"], d["tasks"], d["services"]
+        down = [k for k, v in sv.items() if isinstance(v, dict) and v.get("up") is False]
+        stale = [c["doc"] for c in d["docs"]["version_mentions"] if c.get("stale_vs_VERSION")]
+        lines = [
+            "Резервный доклад (LLM недоступен): ветка %s, правок %s (+%s автогенерируемых), "
+            "отставание от origin: %s." % (g["branch"], g["dirty_human"], g["dirty_generated"], g["behind"]),
+            "Задач в лиджере: %s, срочных: %s." % (tk["active_total"], len(tk["urgent"])),
+        ]
+        if stale:
+            lines.append("Версия в документах отстаёт от VERSION=%s: %s." % (d["docs"]["VERSION"], ", ".join(stale)))
+        if down:
+            lines.append("Сервисы не отвечают: %s." % ", ".join(down))
+        step = ("Запустить /barrymore в Claude Code для полного доклада."
+                if (stale or down or tk["urgent"]) else "Продолжить текущий фокус (CURRENT.md).")
+        return {"summary": " ".join(lines), "nextStep": step, "model": "deterministic/state_probe"}
+    except Exception as exc:  # noqa: BLE001
+        return {"fallbackError": str(exc)}
+
+
 def main(retry_llm_error: bool = False) -> int:
     brief = collect_sources()
     fingerprint = source_fingerprint(brief)
@@ -347,6 +375,7 @@ def main(retry_llm_error: bool = False) -> int:
         print("[Barrymore] " + brief["agent"]["summary"][:300].replace("\n", " / "))
     except Exception as e:
         brief["agent"] = {"error": str(e)}
+        brief["agent"].update(deterministic_digest())
         print("[Barrymore] LLM недоступен (%s); записан детерминированный снимок" % e)
 
     brief["_sourceFingerprint"] = fingerprint
