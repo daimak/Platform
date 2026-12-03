@@ -596,7 +596,7 @@ footer{font-family:"Rajdhani","Segoe UI",sans-serif; letter-spacing:.22em; text-
           <div class="mini" data-id="nemo"><span class="emo">⚓</span><div><div class="nm">Немо</div><div class="rr">Harbor</div></div><span class="dot st-sleep"></span></div>
           <div class="mini" data-id="magellan"><span class="emo">🧭</span><div><div class="nm">Магеллан</div><div class="rr">Observatory</div></div><span class="dot st-sleep"></span></div>
           <div class="mini" data-id="sindbad"><span class="emo">🌊</span><div><div class="nm">Синдбад</div><div class="rr">Market</div></div><span class="dot st-sleep"></span></div>
-          <div class="mini" data-id="paganel"><span class="emo">📚</span><div><div class="nm">Паганель</div><div class="rr">Archive</div></div><span class="dot st-sleep"></span></div>
+          <div class="mini" data-id="paganel"><span class="emo">📚</span><div><div class="nm">Франклин</div><div class="rr">Archive</div></div><span class="dot st-sleep"></span></div>
           <div class="mini" data-id="leonardo"><span class="emo">🎨</span><div><div class="nm">Леонардо</div><div class="rr">Study</div></div><span class="dot st-sleep"></span></div>
           <div class="mini" data-id="melstorm"><span class="emo">🌪️</span><div><div class="nm">Мельсторм</div><div class="rr">3 острова</div></div><span class="dot st-sleep"></span></div>
         </div>
@@ -604,7 +604,7 @@ footer{font-family:"Rajdhani","Segoe UI",sans-serif; letter-spacing:.22em; text-
       <div class="grp" id="grp-l5" data-lead="barrymore">
         <div class="gl">Специалисты · CEO-5</div>
         <div class="minis">
-          <div class="mini" data-id="cyrus"><span class="emo">🔧</span><div><div class="nm">Сайрус Смит</div><div class="rr">Workshop</div></div><span class="dot st-active"></span></div>
+          <div class="mini" data-id="cyrus"><span class="emo">🔧</span><div><div class="nm">Торвальдс</div><div class="rr">Workshop</div></div><span class="dot st-active"></span></div>
           <div class="mini" data-id="analyst"><span class="emo">📈</span><div><div class="nm">Аналитик</div><div class="rr">Analytics Cell</div></div><span class="dot st-active"></span></div>
           <div class="mini" data-id="senku"><span class="emo">🥼</span><div><div class="nm">Сэнку</div><div class="rr">рецензент</div></div><span class="dot st-active"></span></div>
           <div class="mini" data-id="cli"><span class="emo">🖥️</span><div><div class="nm">CLI-штат</div><div class="rr">5 агентов</div></div><span class="dot st-sleep"></span></div>
@@ -640,10 +640,10 @@ const STAFF = {
   nemo:{name:"Немо", reg:"CEO-4 · капитан The Harbor", st:"sleep", lvl:"CEO-4", busy:"Гавань: входы/выходы наружу, корабли, allowlist. Паспорт и мир есть — ждёт первого слова CEO."},
   magellan:{name:"Магеллан", reg:"CEO-4 · капитан Navigation Observatory", st:"sleep", lvl:"CEO-4", busy:"Разведка, карта целей, ранние предупреждения. Свод наблюдений пока тянет стендап, не он."},
   sindbad:{name:"Синдбад", reg:"CEO-4 · капитан Sinbad Market", st:"sleep", lvl:"CEO-4", busy:"Рынок находок экспедиций; полевая разведка обсерватории. Экспедиций не назначалось."},
-  paganel:{name:"Паганель", reg:"CEO-4 · капитан Knowledge Archive", st:"sleep", lvl:"CEO-4", busy:"База знаний, каталогизация, навигационные документы. Каталог не ведётся."},
+  paganel:{name:"Франклин", reg:"CEO-4 · капитан Knowledge Archive", st:"sleep", lvl:"CEO-4", busy:"База знаний, каталогизация, навигационные документы. Каталог не ведётся."},
   leonardo:{name:"Леонардо", reg:"CEO-4 · капитан Leonardo Study", st:"sleep", lvl:"CEO-4", busy:"Междисциплинарные исследования, изобретательство. Эксперимент «Карта Maelstorm» не начат."},
   melstorm:{name:"Мельсторм", reg:"CEO-4 · капитан архипелага Maelstorm", st:"sleep", lvl:"CEO-4", busy:"Atlas Outpost + Life Tree Sanctuary + Maelstrom Observatory. Life Tree на консервации."},
-  cyrus:{name:"Сайрус Смит", reg:"CEO-5 · специалист Workshop", st:"active", lvl:"CEO-5", busy:"Первый рейс сдан 15.11: аудит git-гигиены — 5 пакетов коммитов с черновиками (хвост 19 путей)."},
+  cyrus:{name:"Торвальдс", reg:"CEO-5 · специалист Workshop", st:"active", lvl:"CEO-5", busy:"Первый рейс сдан 15.11: аудит git-гигиены — 5 пакетов коммитов с черновиками (хвост 19 путей)."},
   analyst:{name:"Аналитик", reg:"CEO-5 · Analytics Cell", st:"active", lvl:"CEO-5", busy:"Паспорт написан; первый прогон «Пульс платформы 15.11» сдан: 10 цифр, 3 рекомендации CEO."},
   senku:{name:"Сэнку", reg:"CEO-5 · гость-рецензент", st:"active", lvl:"CEO-5", busy:"Рецензия скрапер-контура сдана 15.11: вердикт «10 млрд % живо», топ-3 улучшений."},
   cli:{name:"CLI-штат", reg:"CEO-5 · 5 приглашённых агентов", st:"sleep", lvl:"CEO-5", busy:"Пилот E-026 дал 2 находки P1. Держатся на подхвате по протоколу «задача → лейн → отчёт»."},
@@ -760,7 +760,7 @@ let BRIEF = [
   {t:"Порядок в доме", x:"Журнал Engineering молчит 7 дней (E-060 нет) при хвосте 19 путей; P0 auth-gate исправлен, но не закоммичен — упаковать одним коммитом после Origin-решения."},
   {t:"Касса — Бендер", x:"Демо-записи не вычищены, FINANCE_TOKEN не ротирован — оба хвоста в ideas-inbox; леджер без движения 7 дней."},
   {t:"Внутренние сервисы", x:"Активны DevSecOps-радар 21:30, VitrinaPing (витрина «подмигивала» 18:16–19:04, к 19:16 восстановилась) и Сторож; FL-радар на паузе — ждёт слова; evofind — по вызову."},
-  {t:"Спят", x:"6 капитанов миров + Гефест — паспорта есть, рантаймов нет, ждут первого слова CEO. Мёртвых душ больше нет: Сайрус Смит, Сэнку и Аналитик оживлены 15.11, первые рейсы сданы; CLI-штат на подхвате."},
+  {t:"Спят", x:"6 капитанов миров + Гефест — паспорта есть, рантаймов нет, ждут первого слова CEO. Мёртвых душ больше нет: Торвальдс, Сэнку и Аналитик оживлены 15.11, первые рейсы сданы; CLI-штат на подхвате."},
   {t:"Кадры", x:"Рокфеллер и Соломон по штату ещё «кандидаты», но уже докладывают (15.11) — ждут утверждения; Бендер фактически на службе (касса), паспорт «на утверждении»."}
 ];
 const ICON_FALLBACK = {dmitri:"⚛️"};

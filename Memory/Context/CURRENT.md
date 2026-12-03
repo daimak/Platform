@@ -19,6 +19,8 @@ Kwork (3 кворка готовы, аккаунт есть → профиль+�
   ходы); шлюз :31415 — резерв (ключ восстановлен 07.11, upstream-квоты ждать сброса)
 - Витрина/монитор/лиды — файлы untracked: коммит по санкции Sovereign
 
+- 2026-12-03: у Sovereign появился доступ к GitHub Copilot и Claude Code (см. заметку в `Memory/Agents/Barrymore.md`)
+
 ## Estate Domains
 
 Active:
