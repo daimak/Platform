@@ -3,7 +3,7 @@
   "title": "Тех-долг task_lock: валидация task_id, докстринг журнала, кран тестов (P2 ревизора)",
   "source": "Sovereign",
   "priority": "regular",
-  "status": "active",
+  "status": "done",
   "createdAt": "2026-11-05T20:07:02Z",
   "description": "Отчёт ревизора ночи: (1) tools/lib/task_lock.py — task_id нигде не валидируется: путь-траверсал ../.. и glob-инъекция *?[ в acquire/heartbeat/release/status/claims. Чинить: отклонять task_id с /, \\, .., glob-метасимволами (по образцу TASK_ID_PATTERN из task_store). (2) tools/lib/log_event.py:8-10 — докстринг противоречит фиксу Д-2 (обновить, оговорка про многопроцессную запись). (3) тесты TaskLockTest пишут в ПРОДОВЫЙ events.jsonl — завести кран (параметр journal_path/монки-патч). ПРАВИЛА: git запрещён, unittest зелёный, сервер не трогать.",
   "history": [
@@ -12,7 +12,26 @@
       "at": "2026-11-05T20:07:02Z",
       "by": "ZCode",
       "note": "Создана ZCode по задаче Sovereign (раздача на 4 ч, ночь 06.11)"
+    },
+    {
+      "status": "done",
+      "at": "2026-12-04T18:56:41Z",
+      "by": "Sovereign (через ZCode, свалка 04.12)"
+    },
+    {
+      "status": "archived",
+      "at": "2026-12-04T18:56:41Z"
     }
   ],
-  "stage": "todo"
+  "stage": "todo",
+  "type": "task",
+  "completedAt": "2026-12-04T18:56:41Z",
+  "comments": [
+    {
+      "by": "Sovereign (через ZCode)",
+      "text": "Свалка по решению Sovereign 04.12.2026: «чисти всё барахло, буду создавать заново и следить; у задач будет срок». Задача НЕ исполнена — закрыта без результата. Создавать заново только с дедлайном.",
+      "at": "2026-12-04T18:56:41Z"
+    }
+  ],
+  "archivedAt": "2026-12-04T18:56:41Z"
 }

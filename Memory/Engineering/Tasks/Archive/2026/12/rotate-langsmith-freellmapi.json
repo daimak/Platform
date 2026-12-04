@@ -3,7 +3,7 @@
   "title": "Ротация ключей LangSmith/FreeLLMAPI",
   "source": "S1",
   "priority": "urgent",
-  "status": "active",
+  "status": "done",
   "createdAt": "2026-10-29T04:26:16Z",
   "history": [
     {
@@ -23,8 +23,27 @@
       "stage": "todo",
       "at": "2026-11-04T18:20:23Z",
       "note": "Аудит секретов 04.11 (E-046): реальные LangSmith и FreeLLMAPI ключи были в Workspace/main.py коммита 1164ed7 — он НЕ достижим из веток, держится в reflog, на origin не запушен (ключи не покидали хост). sk-ant в истории — только dummy-заглушка, не секрет. Срочность низкая. Ротация для Sovereign: 1) smith.langchain.com → Settings → API Keys → Create key → вписать в Workspace/.env (строки 11-12); 2) FreeLLMAPI-ключ перевыпустить в шлюзе :31415 → вписать в Workspace/.env:13. После ротации опционально: git reflog expire --expire-unreachable=now --all && git gc --prune=now — сотрёт 1164ed7 из локальной базы (осторожно: убьёт и чужие висячие объекты)."
+    },
+    {
+      "status": "done",
+      "at": "2026-12-04T18:56:41Z",
+      "by": "Sovereign (через ZCode, свалка 04.12)"
+    },
+    {
+      "status": "archived",
+      "at": "2026-12-04T18:56:41Z"
     }
   ],
   "stage": "todo",
-  "description": "Ротация LangSmith + FreeLLMAPI ключей (аудит 04.11: ключи в локальном reflog-коммите 1164ed7, origin чист; sk-ant — dummy)"
+  "description": "Ротация LangSmith + FreeLLMAPI ключей (аудит 04.11: ключи в локальном reflog-коммите 1164ed7, origin чист; sk-ant — dummy)",
+  "type": "task",
+  "completedAt": "2026-12-04T18:56:41Z",
+  "comments": [
+    {
+      "by": "Sovereign (через ZCode)",
+      "text": "Свалка по решению Sovereign 04.12.2026: «чисти всё барахло, буду создавать заново и следить; у задач будет срок». Задача НЕ исполнена — закрыта без результата. Создавать заново только с дедлайном.",
+      "at": "2026-12-04T18:56:41Z"
+    }
+  ],
+  "archivedAt": "2026-12-04T18:56:41Z"
 }

@@ -3,7 +3,7 @@
   "title": "Тех-долг реестра джобов: stale-running и типы полей (P2 ревизора)",
   "source": "Sovereign",
   "priority": "regular",
-  "status": "active",
+  "status": "done",
   "createdAt": "2026-11-05T20:07:02Z",
   "description": "Отчёт ревизора ночи: (1) dashboard-server.py:1148-1177 — running-статус джоба зависает навечно после краха сервера (daemon-поток умер, в jobs_state.json остался started_at без finished_at → вечный 409). Чинить: при старте сервера/чтении state считать запись мёртвой если started_at старше timeout_s+запас. (2) int(timeout_s) вне try + _load_jobs_registry не проверяет типы (timeout_s строка → 500). Чинить: валидация типов в загрузчике (timeout_s int>0, enabled bool). ПРАВИЛА: git запрещён, малые вставки, unittest зелёный (80 тестов), сервер 8765 не рестартовать (сделает вахтёр).",
   "history": [
@@ -12,7 +12,26 @@
       "at": "2026-11-05T20:07:02Z",
       "by": "ZCode",
       "note": "Создана ZCode по задаче Sovereign (раздача на 4 ч, ночь 06.11)"
+    },
+    {
+      "status": "done",
+      "at": "2026-12-04T18:56:41Z",
+      "by": "Sovereign (через ZCode, свалка 04.12)"
+    },
+    {
+      "status": "archived",
+      "at": "2026-12-04T18:56:41Z"
     }
   ],
-  "stage": "todo"
+  "stage": "todo",
+  "type": "task",
+  "completedAt": "2026-12-04T18:56:41Z",
+  "comments": [
+    {
+      "by": "Sovereign (через ZCode)",
+      "text": "Свалка по решению Sovereign 04.12.2026: «чисти всё барахло, буду создавать заново и следить; у задач будет срок». Задача НЕ исполнена — закрыта без результата. Создавать заново только с дедлайном.",
+      "at": "2026-12-04T18:56:41Z"
+    }
+  ],
+  "archivedAt": "2026-12-04T18:56:41Z"
 }

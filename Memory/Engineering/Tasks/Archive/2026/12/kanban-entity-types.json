@@ -3,7 +3,7 @@
   "title": "Типы сущностей на канбане: Таска / ЗНИ / Эпик (ITIL-минимум)",
   "source": "Sovereign",
   "priority": "regular",
-  "status": "active",
+  "status": "done",
   "createdAt": "2026-11-06T18:18:00Z",
   "description": "Запрос Sovereign 06.11: разделять сущности системы (задача, запрос на изменение, эпик). Дизайн-минимум: поле type на карточке — task | change (ЗНИ) | epic; отсутствие поля = task (существующие файлы не трогаем); allowlist-валидация, неизвестное значение = 400 (не 500 — урок priority-инцидента); бейдж-чип на карточке, фильтр по типу в шапке; колонки общие для всех типов. Для ЗНИ — причина изменения в описании (justification). Журнал движения по заявке уже есть: comments (в бою с 05.11) + history. Затронуть: task_store.py, dashboard-server.py, kanban.js (+?v=).",
   "history": [
@@ -17,6 +17,15 @@
       "stage": "test",
       "at": "2026-11-06T18:47:17Z",
       "by": "ZCode"
+    },
+    {
+      "status": "done",
+      "at": "2026-12-04T18:56:41Z",
+      "by": "Sovereign (через ZCode, свалка 04.12)"
+    },
+    {
+      "status": "archived",
+      "at": "2026-12-04T18:56:41Z"
     }
   ],
   "stage": "test",
@@ -26,6 +35,13 @@
       "by": "ZCode",
       "text": "Исполнено 06.11 ~23:55. Backend: task_store.set_type (allowlist task|change|epic), POST /api/tasks/<id>/type — неизвестное значение = 400; чтение толерантно (нет поля = task). UI (kanban.js v8): бейджи ЗНИ (оранж)/Эпик (фиолет), фильтр по типам со счётчиками в шапке, переключатель типа в модалке карточки, записи ТИП в истории. Тесты: tools/tests/test_task_types.py (7), оба сьюта зелёные (142). Живой прогон: type=change на sec-secret-gate-install, type=epic на study-ai-agents, incident → 400. Примеры типов в бою: study-ai-agents = Эпик, sec-secret-gate-install = ЗНИ.",
       "at": "2026-11-06T18:47:03Z"
+    },
+    {
+      "by": "Sovereign (через ZCode)",
+      "text": "Свалка по решению Sovereign 04.12.2026: «чисти всё барахло, буду создавать заново и следить; у задач будет срок». Задача НЕ исполнена — закрыта без результата. Создавать заново только с дедлайном.",
+      "at": "2026-12-04T18:56:41Z"
     }
-  ]
+  ],
+  "completedAt": "2026-12-04T18:56:41Z",
+  "archivedAt": "2026-12-04T18:56:41Z"
 }
