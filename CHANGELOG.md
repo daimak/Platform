@@ -74,5 +74,6 @@ YYYY-MM-DD | change | reason | RFC
 2026-12-05 | Три мозга: мост `tools/llm/bridge.py` (`status`/`free`/`claude`), `Docs/THREE-BRAINS.md`, ключ FreeLLMAPI восстановлен в `Workspace/.env` | подружить z.ai, Claude Code и FreeLLMAPI; шлюз был отрезан | —
 
 2026-12-05 | Золотая пайцза Леонардо: `Memory/Agents/PAIZA-LEONARDO.md`, ADR-006 (именное исключение из ADR-003/004), определения `.zcode/agents/leonardo.md` и `.claude/agents/leonardo.md`, инструкция `C:\Work\Didox\AGENTS.md`; паспорт, штат, CURRENT | убрать «глухой телефон» в Didox Stage: командир без рук | ADR-006
+2026-12-05 | Квотермейн принят в штат: паспорт `Memory/Agents/Quartermain.md`, CEO-2 советник по экспедициям, испытательный срок; агенты `.claude/.zcode/agents/quartermain.md`; штат v8 (18) | слово Sovereign 05.12 «заводи Квотермейна»; был концептом без паспорта | —
 
 2026-12-03 | native Barrymore: skill /barrymore, tools/barrymore/state_probe.py, subagents in .claude/agents/ (Holmes, Watson, RiskScan, Franklin, Torvalds), summary-first report format; navigation docs and STATE/CURRENT actualized to 1.9.0; LOG E-061..E-064 | Barrymore as real orchestrator with code-verified facts; documents out of sync with VERSION | —
