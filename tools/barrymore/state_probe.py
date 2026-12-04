@@ -19,6 +19,8 @@ JSON и не выдумывает цифры.
   python tools/barrymore/state_probe.py            # JSON
   python tools/barrymore/state_probe.py --md       # человекочитаемо
   python tools/barrymore/state_probe.py --fetch    # перед замером сделать git fetch
+  python tools/barrymore/state_probe.py --delta    # что изменилось с прошлого --snapshot
+  python tools/barrymore/state_probe.py --snapshot # запомнить срез (после выдачи доклада)
 """
 
 import argparse
@@ -51,11 +53,12 @@ SERVICES = {
 }
 
 
-def sh(*args: str, timeout: int = 20) -> str:
+def sh(*args: str, timeout: int = 20, lstrip_keep: bool = False) -> str:
     try:
         r = subprocess.run(args, cwd=ROOT, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=timeout)
-        return r.stdout.strip()
+        out = r.stdout
+        return out.rstrip() if lstrip_keep else out.strip()
     except Exception as e:  # noqa: BLE001
         return f"ERR: {e}"
 
@@ -66,14 +69,17 @@ def read(rel: str) -> str:
 
 
 def days_ago(d: datetime) -> float:
-    return round((NOW - d.astimezone(TASHKENT)).total_seconds() / 86400, 1)
+    return max(0.0, round((NOW - d.astimezone(TASHKENT)).total_seconds() / 86400, 1))
 
 
 def parse_date(s: str):
     m = re.search(r"(\d{4})-(\d{2})-(\d{2})", s or "")
     if not m:
         return None
-    return datetime(int(m[1]), int(m[2]), int(m[3]), tzinfo=TASHKENT)
+    try:
+        return datetime(int(m[1]), int(m[2]), int(m[3]), tzinfo=TASHKENT)
+    except ValueError:  # невалидная дата вроде 2026-02-30 не должна ронять срез
+        return None
 
 
 # ───────────────────────── git ─────────────────────────
@@ -86,7 +92,7 @@ def probe_git() -> dict:
         out["ahead"], out["behind"] = int(ahead), int(behind)
     else:
         out["ahead"] = out["behind"] = None
-    porcelain = sh("git", "status", "--porcelain=v1", "-uall").splitlines()
+    porcelain = sh("git", "status", "--porcelain=v1", "-uall", lstrip_keep=True).splitlines()
     groups, generated, deleted, untracked = {}, 0, 0, 0
     for line in porcelain:
         code, path = line[:2], line[3:].strip().strip('"')
@@ -320,14 +326,99 @@ def render_md(d: dict) -> str:
     return "\n".join(L)
 
 
+SNAPSHOT = ROOT / "Memory" / "Barrymore" / "Briefings" / ".probe-last.json"
+
+
+def compact(d: dict) -> dict:
+    """Ключевые метрики для сравнения «что изменилось с прошлого раза»."""
+    g, docs, tk, rp, fl = d["git"], d["docs"], d["tasks"], d["reports"], d["fleet"]
+    return {
+        "at": d["generated_at"],
+        "head": g["head"].split(" ")[0],
+        "branch": g["branch"],
+        "behind": g["behind"], "ahead": g["ahead"],
+        "dirty_human": g["dirty_human"],
+        "version": docs["VERSION"],
+        "stale_docs": sorted(c["doc"] for c in docs["version_mentions"] if c.get("stale_vs_VERSION")),
+        "services_up": sorted(k for k, v in d["services"].items() if isinstance(v, dict) and v.get("up")),
+        "tasks_active": tk["active_total"],
+        "tasks_urgent": sorted(t["id"] for t in tk["urgent"]),
+        "reports": {k: v.get("date") or v.get("generatedAt") for k, v in rp.items()},
+        "native_agents": fl.get("native_agents", []),
+        "members_total": fl.get("members_total"),
+    }
+
+
+def diff_compact(old: dict, new: dict) -> list:
+    """Список изменений между двумя compact-срезами (пустой = ничего не менялось)."""
+    out = []
+    for k in new:
+        if k == "at":
+            continue
+        a, b = old.get(k), new[k]
+        if a == b:
+            continue
+        if isinstance(a, list) and isinstance(b, list):
+            add, rem = sorted(set(b) - set(a)), sorted(set(a) - set(b))
+            out.append(f"{k}: +{add} -{rem}")
+        elif isinstance(a, dict) and isinstance(b, dict):
+            ch = {x: (a.get(x), b.get(x)) for x in set(a) | set(b) if a.get(x) != b.get(x)}
+            out.append(f"{k}: {ch}")
+        else:
+            out.append(f"{k}: {a} -> {b}")
+    return out
+
+
+def render_brief(d: dict) -> str:
+    """8 цифр одной таблицей (для выжимки и аналитика)."""
+    g, docs, sv, tk, fl, rp = d["git"], d["docs"], d["services"], d["tasks"], d["fleet"], d["reports"]
+    ups = [k for k, v in sv.items() if isinstance(v, dict) and "up" in v]
+    up_n = sum(1 for k in ups if sv[k]["up"])
+    old_urgent = sum(1 for t in tk["urgent"] if (t.get("age_days") or 0) > 14)
+    stale = [c["doc"] for c in docs["version_mentions"] if c.get("stale_vs_VERSION")]
+    audits = [v["days_old"] for k, v in rp.items() if not k.startswith("_") and "days_old" in v]
+    rows = [
+        ("git", f"{g['branch']} · ahead {g['ahead']}/behind {g['behind']} · правок {g['dirty_human']}"),
+        ("версия", f"{docs['VERSION']} · документов с устаревшей версией: {len(stale)}"),
+        ("сервисы", f"{up_n}/{len(ups)} отвечают; планировщик: {len(sv['scheduled_tasks'])} задач"),
+        ("задачи", f"активных {tk['active_total']} · urgent {len(tk['urgent'])} (старше 14 дн: {old_urgent})"),
+        ("отчёты", f"самый свежий аудит {min(audits) if audits else '?'} дн. назад"),
+        ("штат", f"{fl.get('members_total')} чел · рантайм {fl.get('with_runtime')} · нативных {len(fl.get('native_agents', []))}"),
+        ("бриф", f"{rp['_morning_brief']['generatedAt']} · LLM-ошибка: {rp['_morning_brief']['llm_error']}"),
+        ("очередь", f"заданий Бэрримору: {len(d['barrymore_inbox'])}"),
+    ]
+    return chr(10).join(f"{k:8} {v}" for k, v in rows)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--md", action="store_true")
     ap.add_argument("--fetch", action="store_true", help="git fetch перед замером")
+    ap.add_argument("--brief", action="store_true", help="8 цифр одной таблицей")
+    ap.add_argument("--delta", action="store_true", help="показать изменения с прошлого --snapshot")
+    ap.add_argument("--snapshot", action="store_true", help="сохранить срез как точку сравнения (Briefings/.probe-last.json)")
     a = ap.parse_args()
     if a.fetch:
         sh("git", "fetch", "--prune", timeout=60)
     d = build()
+    cur = compact(d)
+    if a.delta:
+        if SNAPSHOT.exists():
+            old = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+            ch = diff_compact(old, cur)
+            print(f"Изменения с {old.get('at')}:" if ch else f"Без изменений с {old.get('at')}.")
+            for line in ch:
+                print("- " + line)
+        else:
+            print("Предыдущего среза нет (первый запуск с --snapshot создаст его).")
+    if a.snapshot:
+        SNAPSHOT.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Срез сохранён: {SNAPSHOT.relative_to(ROOT)}")
+    if a.delta or a.snapshot:
+        return 0
+    if a.brief:
+        print(render_brief(d))
+        return 0
     print(render_md(d) if a.md else json.dumps(d, ensure_ascii=False, indent=2))
     return 0
 
