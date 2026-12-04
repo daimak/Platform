@@ -608,3 +608,9 @@ Append-only журнал фактически выполненных дейст�
 - Нативный контур: навык `/barrymore`, `tools/barrymore/state_probe.py`, агенты `.claude/agents/{holmes,watson,riskscan,franklin,torvalds}.md`, права `.claude/settings.json`; описание — `Docs/Barrymore-Native.md`. Ограничение среды: субагенты не пишут файлы — отчёты сохраняет Бэрримор.
 - Аудит агентов 03.12 (выжимки в `Reports/Report-2026-12-03-fleet-digest.md`): P0/P1 в свежих коммитах нет; открыты P1 (гостевая статика, Origin в auth_gate/dashboard-server) и P2 (`shell=True` в маршруте туннеля, TG-токен в argv).
 - Актуализированы по санкции Sovereign (A+B): `README.md`, `.github/copilot-instructions.md`, `Docs/Map.md` (шапка), `Docs/AI-ONBOARDING.md`, `Memory/Engineering/STATE.md` (блок контроля), `Memory/Context/CURRENT.md`, этот журнал. Не тронуты (решение Sovereign): `PLATFORM.md`, `SYSTEM_SUMMARY.md`.
+
+## E-065 | 2026-12-04 | Поправка к E-061 (числа коммитов) и сводка аудита агентов
+
+- Между E-059 (`37e3196`, 08.11) и E-060 (`7015b23`) в git 26 коммитов (в E-061 было «~25»). После E-060 до `2daf3be` включительно 11 коммитов (в E-061 было «ещё 10»; 10 — без `2daf3be`). Источник: `git rev-list --count 37e3196..7015b23` и `7015b23..HEAD`. E-061 не переписывается.
+- Аудит агентов 04.12 (Холмс, RiskScan, Ватсон, Торвальдс, Франклин): P0 нет; открыты P1 — гостевая статика и Origin в `auth_gate.py`, приватные данные в закоммиченном `brief.js`, `main` и `release/1.9.0` разошлись 17/10, штат и `board.json` со старыми именами; P2 — три патча безопасности. Отчёты: `Memory/Engineering/Reports/Report-2026-12-04-*.md`; предложения, ждущие слова Sovereign: `Memory/Barrymore/Proposals/`.
+- Находка гигиены: публичный адрес рабочей инфраструктуры Didox был в `Memory/New_ideas/didox-practice.md` (в origin с `ab21bac`); обезличен локально 04.12 (`<PUBLIC_IP>`), в истории git остаётся — решение за Sovereign.
