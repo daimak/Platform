@@ -15,7 +15,10 @@
       "Bash(python -I -B -m unittest discover*)",
       "Bash(git check-ignore*)",
       "Bash(git ls-files*)",
-      "Bash(date*)"
+      "Bash(date*)",
+      "Bash(python -I tools/llm/bridge.py status)",
+      "Bash(python -I tools/llm/bridge.py free*)",
+      "Bash(python -I tools/llm/bridge.py claude*)"
     ],
     "deny": [
       "Read(./Workspace/.env)",
