@@ -130,7 +130,7 @@ def freellm_any(prompt: str, model: str, max_tokens: int, timeout: int, system: 
             if m != (order[0] if order else m):
                 last["fallback_from"] = order[0]
             return last
-        if "503" not in last["error"] and "exhausted" not in last["error"]:
+        if not any(s in last["error"] for s in ("503", "exhausted", "429", "rate_limit")):
             return last
     last["error"] = "все модели исчерпаны (%d попыток): %s" % (len(order), last.get("error", "")[:120])
     return last
