@@ -3,7 +3,7 @@
   "title": "«Флот в море» — дашборд запущенных агентов",
   "source": "Sovereign",
   "priority": "regular",
-  "status": "active",
+  "status": "done",
   "createdAt": "2026-11-05T00:35:00Z",
   "description": "Панель рейсов: события evo.agent.event в events.jsonl → GET /api/agents/live + agents.html «корабли в море». Метрики: лейны, пульс, штормы, ETA (~), итоги. Полное ТЗ: Docs/AGENT-FLEET-PLAN-2026-11-05-ZCode.md. Старт: после сдачи data-foundation (нужен events.jsonl).",
   "history": [
@@ -17,7 +17,26 @@
       "stage": "test",
       "at": "2026-11-05T20:46:01Z",
       "by": "ZCode"
+    },
+    {
+      "status": "done",
+      "at": "2026-12-04T18:56:41Z",
+      "by": "Sovereign (через ZCode, свалка 04.12)"
+    },
+    {
+      "status": "archived",
+      "at": "2026-12-04T18:56:41Z"
     }
   ],
-  "stage": "test"
+  "stage": "test",
+  "type": "task",
+  "completedAt": "2026-12-04T18:56:41Z",
+  "comments": [
+    {
+      "by": "Sovereign (через ZCode)",
+      "text": "Свалка по решению Sovereign 04.12.2026: «чисти всё барахло, буду создавать заново и следить; у задач будет срок». Задача НЕ исполнена — закрыта без результата. Создавать заново только с дедлайном.",
+      "at": "2026-12-04T18:56:41Z"
+    }
+  ],
+  "archivedAt": "2026-12-04T18:56:41Z"
 }

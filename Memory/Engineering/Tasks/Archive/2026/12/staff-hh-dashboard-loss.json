@@ -3,7 +3,7 @@
   "title": "Штат/Code Reviewer: hh-вакансии не доходят до дашборда (пустая дата → вырезает [:60])",
   "source": "Staff/Code Reviewer",
   "priority": "urgent",
-  "status": "active",
+  "status": "done",
   "createdAt": "2026-10-31T12:28:00Z",
   "history": [
     {
@@ -16,7 +16,26 @@
       "stage": "todo",
       "at": "2026-11-06T18:35:42Z",
       "by": "ZCode"
+    },
+    {
+      "status": "done",
+      "at": "2026-12-04T18:56:41Z",
+      "by": "Sovereign (через ZCode, свалка 04.12)"
+    },
+    {
+      "status": "archived",
+      "at": "2026-12-04T18:56:41Z"
     }
   ],
-  "stage": "todo"
+  "stage": "todo",
+  "type": "task",
+  "completedAt": "2026-12-04T18:56:41Z",
+  "comments": [
+    {
+      "by": "Sovereign (через ZCode)",
+      "text": "Свалка по решению Sovereign 04.12.2026: «чисти всё барахло, буду создавать заново и следить; у задач будет срок». Задача НЕ исполнена — закрыта без результата. Создавать заново только с дедлайном.",
+      "at": "2026-12-04T18:56:41Z"
+    }
+  ],
+  "archivedAt": "2026-12-04T18:56:41Z"
 }

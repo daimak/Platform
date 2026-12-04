@@ -3,7 +3,7 @@
   "title": "Холмс: незакоммиченные правки в рабочем дереве",
   "source": "Holmes",
   "priority": "regular",
-  "status": "active",
+  "status": "done",
   "createdAt": "2026-10-29T19:34:08Z",
   "history": [
     {
@@ -15,6 +15,15 @@
     {
       "stage": "in-progress",
       "at": "2026-11-03T06:51:12Z"
+    },
+    {
+      "status": "done",
+      "at": "2026-12-04T18:56:41Z",
+      "by": "Sovereign (через ZCode, свалка 04.12)"
+    },
+    {
+      "status": "archived",
+      "at": "2026-12-04T18:56:41Z"
     }
   ],
   "stage": "in-progress",
@@ -23,6 +32,14 @@
       "by": "ZCode",
       "text": "Обновление инвентаря 06.11, 21:20: в дереве 41 позиция — 23 изменённых (M), 17 новых (??), 1 удалённая (D), ~1301 строка diff. Состав: флот-панель agents.html/css/js + test_agents_live (20 тестов); tools/lib/task_lock.py + тесты task_comments/night_fixes; HIGGSFIELD-DOCS-2026-11-05.md (54KB); 4 новые карточки задач; правки task_store / dashboard-server / kanban. dd4113c (секрет-фиксы) не запушен — origin/main на a3ca29e. Для закрытия создана карточка ops-commit-push-2026-11-06 (Сделать, urgent): бэкап → коммит → пуш одним пакетом, по команде Sovereign.",
       "at": "2026-11-06T18:20:16Z"
+    },
+    {
+      "by": "Sovereign (через ZCode)",
+      "text": "Свалка по решению Sovereign 04.12.2026: «чисти всё барахло, буду создавать заново и следить; у задач будет срок». Задача НЕ исполнена — закрыта без результата. Создавать заново только с дедлайном.",
+      "at": "2026-12-04T18:56:41Z"
     }
-  ]
+  ],
+  "type": "task",
+  "completedAt": "2026-12-04T18:56:41Z",
+  "archivedAt": "2026-12-04T18:56:41Z"
 }
