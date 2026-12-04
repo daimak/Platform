@@ -244,9 +244,9 @@
       "role": "Хозяин Leonardo Study — междисциплинарные исследования и изобретательство",
       "status": "активен",
       "since": "2026-11-01",
-      "leash": "поводок: инфраструктурные изменения в Didox Stage — только по «го» Дмитрия",
+      "leash": "пайцза (с 05.12.2026): действует без «го», как создатель платформы в рамках задач команды; ADR-006",
       "passport": "Memory/Agents/Leonardo.md",
-      "runtime": null,
+      "runtime": ".zcode/agents/leonardo.md, .claude/agents/leonardo.md",
       "metric": "каждое решение проекта — с проверяемым выводом (экспорт конфига, замер, скан)",
       "last_pocket_result": null,
       "note": "28.11 назначен командиром проекта Didox Stage (VRRP-периметр CHR + Nginx, лейн C:\\Work\\Didox\\Tasks, приказ work-lane/COMMANDER.md)"

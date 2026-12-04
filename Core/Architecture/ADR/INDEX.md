@@ -10,6 +10,7 @@
 | [ADR-003](ADR-003-Barrymore-Is-ReadOnly.md) | Barrymore работает в режиме read-only | Accepted | 25.10.2026 (оформлен) |
 | [ADR-004](ADR-004-Agents-Never-Access-OS.md) | Агенты не обращаются к ОС напрямую | Accepted | 25.10.2026 (оформлен) |
 | [ADR-005](ADR-005-Everything-Is-A-Tool.md) | Всё есть инструмент | Accepted | 25.10.2026 (оформлен) |
+| [ADR-006](ADR-006-Leonardo-Golden-Paiza.md) | Золотая пайцза Леонардо — именное исключение из ADR-003/004 | Accepted | 05.12.2026 |
 
 ## Смежные, но не архитектурные ADR
 

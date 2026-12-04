@@ -13,6 +13,7 @@
 Контракт файла агента (его проверяет `check`):
 - frontmatter: name (= имя файла), description (≥ 40 знаков), tools, model;
 - tools без Write/Edit/NotebookEdit (агенты поместья только читают; отчёт пишет Бэрримор);
+  исключение — именные носители пайцзы (`PAIZA_HOLDERS`, ADR-006): у них инструментов записи не запрещаем;
 - в теле: запрет секретов (`Workspace/.env`), формат «ВЫЖИМКА», ссылка на существующий паспорт;
 - тело не длиннее 9000 знаков (длинные инструкции — в паспорт или справочник).
 """
@@ -26,6 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 AGENTS = ROOT / ".claude" / "agents"
 FORBIDDEN_TOOLS = {"Write", "Edit", "NotebookEdit"}
+# Носители Золотой пайцзы (ADR-006): единственные агенты с руками, остальной контракт для них тот же.
+PAIZA_HOLDERS = {"leonardo"}
 MODELS = {"sonnet", "haiku", "opus", "inherit", "fable"}
 
 try:
@@ -78,6 +81,8 @@ def check_file(path: Path) -> list:
     if not tools:
         problems.append("tools не заданы (иначе агент получает всё)")
     bad = tools & FORBIDDEN_TOOLS
+    if bad and path.stem in PAIZA_HOLDERS:
+        bad = set()
     if bad:
         problems.append(f"запрещённые инструменты: {sorted(bad)} (отчёты пишет Бэрримор)")
     if fm.get("model") not in MODELS:
