@@ -7,7 +7,15 @@
       "Bash(git diff*)",
       "Bash(git branch*)",
       "Bash(git rev-list*)",
-      "Bash(git show*)"
+      "Bash(git show*)",
+      "Bash(python -I tools/barrymore/path_check.py*)",
+      "Bash(python -I tools/barrymore/log_audit.py*)",
+      "Bash(python -I tools/barrymore/agent_tools.py check*)",
+      "Bash(python -I tools/barrymore/agent_tools.py list*)",
+      "Bash(python -I -B -m unittest discover*)",
+      "Bash(git check-ignore*)",
+      "Bash(git ls-files*)",
+      "Bash(date*)"
     ],
     "deny": [
       "Read(./Workspace/.env)",

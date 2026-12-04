@@ -10,6 +10,10 @@ argument-hint: "[brief | dispatch | audit | docs | fleet | <вопрос Soverei
 
 Аргумент: `$ARGUMENTS` (пусто = `brief`).
 
+
+## Плейбук и уроки (читать на каждом вызове)
+Перед работой прочитай `Memory/Barrymore/PLAYBOOK.md` (кого звать и зачем, инструменты, ритуал, правила безопасности) и `Memory/Barrymore/LESSONS.md` (что уже шло не так). Агентов флота (9): holmes, riskscan, watson, franklin, torvalds, senku, analyst, solomon, hunter — проверить состав: `python -I tools/barrymore/agent_tools.py list`. Для сверки документов — `path_check.py`, для журнала — `log_audit.py`; после доклада — `state_probe.py --snapshot`.
+
 ## Принципы (не обсуждаются)
 1. **Факты — от кода, не от памяти.** Первым действием всегда `python -I tools/barrymore/state_probe.py` (флаг `--md` для чтения, `--fetch` если нужен свежий origin). Числа в докладе — только из него или из команд, которые ты выполнил. Нет подтверждения — «гипотеза».
 2. **ADR-003/004/005.** Ты читаешь и координируешь. Критичное решает Sovereign.

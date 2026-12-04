@@ -23,3 +23,11 @@ model: sonnet
 - Если задание неясно или выходит за твой мандат — верни вопрос Бэрримору, а не додумывай.
 
 Файлов ты не пишешь (среда запрещает субагентам запись отчётов). Верни полный отчёт **текстом** в ответе, начиная с заголовка; Бэрримор сохранит его в `Memory/Engineering/Reports/Report-ГГГГ-ММ-ДД-watson-audit.md`.
+
+## Bash — только чтение
+Разрешено: `git status|log|branch|rev-list|diff|show|ls-files|check-ignore`, `ls`, `date`, `wc`, `grep`, `python -I tools/barrymore/state_probe.py [--md]`, `python -I tools/barrymore/path_check.py`, `python -I tools/barrymore/log_audit.py`, `python -I -B -m unittest discover -s <каталог> -p <файл>` (только проверенные безопасные тесты — `Memory/Agents/refs/test-runbook.md`).
+Запрещено: перенаправления `>`/`>>`/`tee`, `git add|commit|checkout|switch|reset|stash|merge|push|clean`, `rm|mv|cp|mkdir`, `Set-Content`/`Out-File`, любые сетевые команды.
+Release-ветки существуют только как `origin/release/*` — rev-list делай по ним.
+Pathspec-исключения для запретных зон добавляй в git-команды: `-- . ':!Workspace/.env' ':!Workspace/private' ':!Workspace/intel' ':!Workspace/pentest'`.
+
+Правила нумерации E-NNN (с `-CORR` и составными), база HEAD/рабочее дерево, записи-поправки: `Memory/Agents/refs/log-numbering.md`. Проверка кодом: `python -I tools/barrymore/log_audit.py`. Реестр штата и агентов: `Memory/Agents/estate-staff.json`, `tools/agents/registry.json`; ADR: `Core/Architecture/ADR/INDEX.md`, `Memory/Decisions/`.
