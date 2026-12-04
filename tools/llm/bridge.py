@@ -7,6 +7,9 @@
   python -I tools/llm/bridge.py claude "вопрос" [-a АГЕНТ]  # Claude Code headless, режим plan (только чтение)
   python -I tools/llm/bridge.py free -f task.md --json      # промпт из файла, ответ для машины
   python -I tools/llm/bridge.py free -m gpt-5.4-nano "…"    # при 503 сам переходит на рабочую модель
+  python -I tools/llm/bridge.py staff                        # штат: у кого через какую силу есть мозг
+  python -I tools/llm/bridge.py free -a senku -f задача.md   # помощник из штата на мозгах FreeLLMAPI (бесплатно)
+  python -I tools/llm/bridge.py free -a franklin -f a.md b.md --task "выжимка в 3 пункта"   # большие объёмы
 
 Третья сила — z.ai (GLM) — это сама живая сессия ZCode, её зовут не отсюда, а через Agent
 (.zcode/agents/*.md). Маршрутизация «кто о чём думает» — Docs/THREE-BRAINS.md.
@@ -58,11 +61,15 @@ def load_env() -> dict:
 
 
 def strip_think(text: str) -> str:
-    """Убирает блоки <think>…</think> и префикс «Here's a thinking process:» (reasoning-модели шлюза)."""
+    """Убирает блоки <think>…</think>, префикс «Here's a thinking process:» и черновые размышления
+    шлюза перед `## ВЫЖИМКА` (ответ помощника всегда начинается с этого заголовка)."""
     text = re.sub(r"<think>.*?(</think>|$)", "", text or "", flags=re.S).strip()
     if text.startswith("Here's a thinking process"):
         parts = [p for p in text.split("\n\n") if p.strip()]
         text = parts[-1].strip() if len(parts) > 1 else ""
+    i = text.rfind("## ВЫЖИМКА")
+    if i > 0:
+        text = text[i:].strip()
     return text
 
 
@@ -70,14 +77,35 @@ def mask(text: str) -> str:
     return re.sub(r"\b(freellmapi-[A-Za-z0-9_\-]{4})[A-Za-z0-9_\-]+", r"\1…", text or "")
 
 
-def freellm(prompt: str, model: str, max_tokens: int, timeout: int) -> dict:
+def staff_passport(name: str) -> str:
+    """Текст паспорта сотрудника (Memory/Agents/<Имя>.md) как системный промпт; адреса маскируются."""
+    target = name.lower()
+    for p in sorted((ROOT / "Memory" / "Agents").glob("*.md")):
+        if p.stem.lower() == target:
+            text = p.read_text(encoding="utf-8")
+            return re.sub(r"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?", "<IP>", text)
+    return ""
+
+
+STAFF_RULES = """
+
+
+## Правила помощника на подхвате (обязательны)
+- Ты работаешь по заданию Леонардо да Винчи — командира проекта, носителя Золотой пайцзы Sovereign.
+- Ты получаешь только текст. Ничего не выполняй, не обращайся к системе, не выдумывай факты: нет данных — пиши «нет данных».
+- Не приводи адреса, имена хостов, токены и пароли, даже если они встретились в задании.
+- Формат ответа: СНАЧАЛА `## ВЫЖИМКА` (до 8 строк, сухие факты), затем `---` и `## ПОДРОБНО`.
+- Задание выходит за твой мандат по паспорту — скажи об этом в выжимке и всё равно сделай, что умеешь."""
+
+
+def freellm(prompt: str, model: str, max_tokens: int, timeout: int, system: str = "") -> dict:
     env = load_env()
     key = env.get("FREE_LLM_API_KEY", "")
     base = env.get("FREE_LLM_BASE_URL", "http://localhost:31415/v1").rstrip("/")
     if not key:
         return {"error": "нет FREE_LLM_API_KEY в Workspace/.env"}
-    body = json.dumps({"model": model, "max_tokens": max_tokens,
-                       "messages": [{"role": "user", "content": prompt}]}).encode()
+    messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
+    body = json.dumps({"model": model, "max_tokens": max_tokens, "messages": messages}).encode()
     req = urllib.request.Request(base + "/chat/completions", data=body, headers={
         "Authorization": "Bearer " + key, "Content-Type": "application/json"})
     t = time.time()
@@ -92,12 +120,12 @@ def freellm(prompt: str, model: str, max_tokens: int, timeout: int) -> dict:
             "text": mask(strip_think((ch.get("message") or {}).get("content", "")))}
 
 
-def freellm_any(prompt: str, model: str, max_tokens: int, timeout: int) -> dict:
+def freellm_any(prompt: str, model: str, max_tokens: int, timeout: int, system: str = "") -> dict:
     """Заданная модель, при исчерпании — по списку FALLBACK_MODELS."""
     order = ([model] if model and model != "auto" else []) + [m for m in FALLBACK_MODELS if m != model]
     last = {}
     for m in order:
-        last = freellm(prompt, m, max_tokens, timeout)
+        last = freellm(prompt, m, max_tokens, timeout, system)
         if not last.get("error"):
             if m != (order[0] if order else m):
                 last["fallback_from"] = order[0]
@@ -171,34 +199,82 @@ def status() -> dict:
     return out
 
 
+def staff() -> list:
+    """Штат для делегирования: паспорт + где у сотрудника есть мозг."""
+    claude_dir = ROOT / ".claude" / "agents"
+    zcode_dir = ROOT / ".zcode" / "agents"
+    skip = {"README", "STAFF-TABLE", "PAIZA-LEONARDO", "Solomon-journal"}
+    rows = []
+    for p in sorted((ROOT / "Memory" / "Agents").glob("*.md")):
+        if p.stem in skip:
+            continue
+        n = p.stem.lower()
+        first = next((l.lstrip("# ").strip() for l in p.read_text(encoding="utf-8").splitlines() if l.strip()), "")
+        rows.append({"id": n, "passport": first[:70], "freellmapi": True,
+                     "claude": (claude_dir / (n + ".md")).exists(), "zcode": (zcode_dir / (n + ".md")).exists()})
+    return rows
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Мост между тремя мозгами поместья")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
+    sub.add_parser("staff")
     for name in ("free", "claude"):
         s = sub.add_parser(name)
         s.add_argument("prompt", nargs="?")
-        s.add_argument("-f", "--file", help="промпт из файла")
+        s.add_argument("-f", "--file", nargs="+", help="файлы с материалом (по вызову на каждый)")
+        s.add_argument("--task", default="", help="инструкция к материалу из -f; без неё каждый файл — готовый промпт")
         s.add_argument("--json", action="store_true")
         s.add_argument("--timeout", type=int, default=300)
         s.add_argument("--model", "-m", default="")
+        s.add_argument("--agent", "-a", default="", help="free: сотрудник штата (паспорт — системный промпт); claude: субагент Claude Code")
         if name == "free":
             s.add_argument("--max-tokens", type=int, default=2000)
         else:
-            s.add_argument("--agent", "-a", default="")
             s.add_argument("--budget", type=float, default=0.5)
     a = ap.parse_args()
     if a.cmd == "status":
         print(json.dumps(status(), ensure_ascii=False, indent=2))
         return 0
-    prompt = Path(a.file).read_text(encoding="utf-8") if a.file else (a.prompt or "")
-    if not prompt:
-        print("Нужен промпт: текст или -f файл", file=sys.stderr)
+    if a.cmd == "staff":
+        for r in staff():
+            print("%-11s freellmapi:%-5s claude:%-5s zcode:%-5s %s" % (
+                r["id"], r["freellmapi"], r["claude"], r["zcode"], r["passport"]))
+        return 0
+    system = staff_passport(a.agent) + STAFF_RULES if (a.cmd == "free" and a.agent) else ""
+    if a.cmd == "free" and a.agent and not system[:-len(STAFF_RULES)]:
+        print("Нет паспорта сотрудника: %s (список: bridge.py staff)" % a.agent, file=sys.stderr)
         return 2
-    res = (freellm_any(prompt, a.model, a.max_tokens, a.timeout) if a.cmd == "free"
-           else claude(prompt, a.agent, a.model, a.budget, a.timeout))
-    print(json.dumps(res, ensure_ascii=False, indent=2) if a.json else (res.get("text") or "ОШИБКА: " + res.get("error", "?")))
-    return 1 if res.get("error") else 0
+    if a.cmd == "claude" and a.agent:
+        system = ""
+    files = [Path(f) for f in (a.file or [])]
+    missing = [str(f) for f in files if not f.exists()]
+    if missing:
+        print("Нет файла: %s" % ", ".join(missing), file=sys.stderr)
+        return 2
+    if files:
+        parts = [(a.task + "\n\n--- Материал ---\n" if a.task else "") + f.read_text(encoding="utf-8") for f in files]
+    else:
+        parts = [a.prompt] if a.prompt else []
+    if not parts:
+        print("Нужен промпт: текст, -f файл(ы) [--task инструкция]", file=sys.stderr)
+        return 2
+    if a.cmd == "free":
+        results = [freellm_any(p, a.model, a.max_tokens, a.timeout, system) for p in parts]
+    else:
+        res = claude("\n\n".join(parts), a.agent, a.model, a.budget, a.timeout)
+        results = [res]
+    failed = [r for r in results if r.get("error")]
+    if a.json:
+        out = results[0] if len(results) == 1 else results
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+    else:
+        for i, r in enumerate(results):
+            if len(results) > 1:
+                print("\n===== %s =====" % (files[i] if files else "часть %d" % (i + 1)))
+            print(r.get("text") or "ОШИБКА: " + r.get("error", "?"))
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

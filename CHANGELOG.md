@@ -69,6 +69,8 @@ YYYY-MM-DD | change | reason | RFC
 
 2026-11-22 | штат v7 (estate-staff.json): поля island/resident_of у 18 членов — домены хозяев E-042 закреплены (Бэрримор/mainEstate, Холмс/holmesStudy, Ватсон/memoryLibrary, Гефест/aiSandbox, Магеллан/navigator, Сайрус Смит/workshop, Немо/harbor, Паганель/knowledgeArchive, Бендер/tradingQuarter, Синдбад/sinbadMarket, Леонардо/leonardoStudy, Maelstorm — три острова массивом), Хантер — резидент Магеллана (E-041); модалки островов дашборда показывают «👑 Хозяин» + жильцов (app.js v21, кэш /api/staff; фикс: резидент с заполненным resident_of не считается хозяином — Хантер на navigator раньше Магеллана в списке); README каталога паспортов актуализирован (состояние на 22.11) | закрыт кадровый хвост трудоустройства хозяев островов (E-042, E-060) | —
 
+2026-12-05 | Команда Леонардо: `bridge.py staff`, `free -a <сотрудник>` (паспорт — промпт), пакетная обработка, `agent_tools.py zcode` (ZCode-агенты из `.claude/agents/`) | делегировать ЛЕОНАРДО часть задач штату; рутина — на FreeLLMAPI | —
+
 2026-12-05 | Три мозга: мост `tools/llm/bridge.py` (`status`/`free`/`claude`), `Docs/THREE-BRAINS.md`, ключ FreeLLMAPI восстановлен в `Workspace/.env` | подружить z.ai, Claude Code и FreeLLMAPI; шлюз был отрезан | —
 
 2026-12-05 | Золотая пайцза Леонардо: `Memory/Agents/PAIZA-LEONARDO.md`, ADR-006 (именное исключение из ADR-003/004), определения `.zcode/agents/leonardo.md` и `.claude/agents/leonardo.md`, инструкция `C:\Work\Didox\AGENTS.md`; паспорт, штат, CURRENT | убрать «глухой телефон» в Didox Stage: командир без рук | ADR-006

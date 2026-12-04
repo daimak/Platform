@@ -138,11 +138,33 @@ def cmd_new(a) -> int:
     return 0
 
 
+def cmd_zcode() -> int:
+    """Синхронизировать `.zcode/agents/*.md` из `.claude/agents/*.md`: те же паспорта и порядок работы,
+    инструменты ZCode (Read, Bash вместо Read/Grep/Glob/Bash). Носители пайцзы не трогаются (у них свой файл)."""
+    out = AGENTS.parent.parent / ".zcode" / "agents"
+    out.mkdir(parents=True, exist_ok=True)
+    made = 0
+    for p in sorted(AGENTS.glob("*.md")):
+        if p.stem in PAIZA_HOLDERS:
+            continue
+        fm, body = parse(p)
+        if not fm:
+            continue
+        target = out / p.name
+        text = ("---\nname: %s\ndescription: %s\ntools: Read, Bash\n---\n\n"
+                "В этой среде поиска нет: ищи через Bash (`rg -n`, `ls`). " % (fm.get("name"), fm.get("description")))
+        target.write_text(text + body, encoding="utf-8", newline="\n")
+        made += 1
+    print(f"ZCode-агенты: {made} в {out.relative_to(ROOT)}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
     sub.add_parser("list")
+    sub.add_parser("zcode")
     n = sub.add_parser("new")
     n.add_argument("name")
     n.add_argument("--passport", required=True)
@@ -150,7 +172,7 @@ def main() -> int:
     n.add_argument("--task", required=True)
     n.add_argument("--model", default="sonnet")
     a = ap.parse_args()
-    return {"check": cmd_check, "list": cmd_list}.get(a.cmd, lambda: cmd_new(a))()
+    return {"check": cmd_check, "list": cmd_list, "zcode": cmd_zcode}.get(a.cmd, lambda: cmd_new(a))()
 
 
 if __name__ == "__main__":
