@@ -187,13 +187,15 @@ def issue(cfg, store, base, no_env=False, reset=False, ask_secret=ask_password, 
     base.check()
     names = {key: f"{cfg['group']}/{title}" for key, title in ENTRIES.items()}
     if reset or any(base.get(names[key]) is None for key in CREDS):
-        tell("\nДоступ к панели в базе ещё не сохранён или сброшен (--reset-creds). Введите его один раз — он будет записан в базу.")
-        creds = {"login": ask_line("Логин панели: ").strip(),
-                 "account": ask_line("Номер аккаунта (account_id): ").strip(),
-                 "project": ask_line("Имя проекта: ").strip(),
-                 "password": ask_secret("Пароль панели (ввод не отображается): ")}
-        if not all(creds.values()):
-            raise ToolError("Ни одно из четырёх полей не должно быть пустым.")
+        tell("\nНужны данные от личного кабинета облачного провайдера — те же четыре, что вводились")
+        tell("в старом скрипте выпуска токена. Скрипт сохранит их в базу и больше спрашивать не будет.")
+        creds = {"login": ask_line("  1 из 4. Логин личного кабинета (обычно e-mail): ").strip(),
+                 "account": ask_line("  2 из 4. Номер аккаунта (account_id): ").strip(),
+                 "project": ask_line("  3 из 4. Имя проекта: ").strip(),
+                 "password": ask_secret("  4 из 4. Пароль личного кабинета (ввод не отображается): ")}
+        empty = [title for key, title in (("login", "логин"), ("account", "номер аккаунта"), ("project", "имя проекта"), ("password", "пароль")) if not creds[key]]
+        if empty:
+            raise ToolError(f"Остались пустыми: {', '.join(empty)}. Каждое поле нужно набрать и нажать Enter. Запустите снова.")
         for key in CREDS:
             base.set(names[key], creds[key], notes=NOTES[key])
         tell("Доступ к панели сохранён в базе.")
@@ -247,7 +249,13 @@ def main(argv=None):
         store = load_store(cfg["store_dir"])
         if args.status:
             return status(cfg, store)
-        base = Base(args.db, ask_password(), args.cli)
+        print("ЧТО ЭТО. Выпуск временного токена (24 часа) для API облачного провайдера стенда.")
+        print("Скрипт выпустит токен, проверит его и положит в зашифрованное хранилище дашборда.")
+        print("Ничего не удаляет, облачные ресурсы не меняет; значения на экран не выводит.\n")
+        print("Понадобится: 1) мастер-пароль базы KeePass;")
+        print("2) если доступ ещё не сохранён — логин, номер аккаунта, имя проекта и пароль")
+        print("личного кабинета (те же, что в старом скрипте выпуска токена).\n")
+        base = Base(args.db, ask_password("Мастер-пароль базы KeePass (ввод не отображается): "), args.cli)
         issue(cfg, store, base, no_env=args.no_env, reset=args.reset_creds,
               ask_secret=getpass.getpass, ask_line=input)
         return 0

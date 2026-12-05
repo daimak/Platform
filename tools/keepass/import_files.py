@@ -109,6 +109,38 @@ def load_local_plan(path, tell):
     return plan
 
 
+def transfer(base, plan, tell=print):
+    """Перенести всё в открытую базу; возвращает число пропущенных пунктов."""
+    files = ssh_private_keys() + FILES
+    tell(f"\nИсточник: файлы и исходники на этой машине. Пунктов: {len(files) + len(VALUES) + len(plan)}")
+    skipped = 0
+    for entry, path, notes in files:
+        if not Path(path).is_file():
+            tell(f"  {entry}: нет файла — пропуск")
+            skipped += 1
+            continue
+        put_file(base, entry, path, notes, tell)
+    for entry, source, name, notes in VALUES:
+        if put_value(base, entry, source, name, notes, tell) is None:
+            skipped += 1
+    for item in plan:
+        path, same_as = item.get("path"), item.get("same_as")
+        if not item.get("entry") or not path:
+            tell("  пункт без entry или path — пропуск")
+            skipped += 1
+            continue
+        if not Path(path).is_file():
+            tell(f"  {item['entry']}: нет файла — пропуск")
+            skipped += 1
+            continue
+        if same_as and Path(same_as).is_file() and digest(path) == digest(same_as):
+            tell(f"  {item['entry']}: совпадает с {Path(same_as).name} из {Path(same_as).parent} — второй раз не записывается")
+            continue
+        put_file(base, item["entry"], item["path"], item.get("notes", ""), tell)
+    tell(f"\nПеренос закончен, пропущено: {skipped}. Исходники НЕ удалены и не изменены.")
+    return skipped
+
+
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -123,33 +155,7 @@ def main(argv=None):
         password = getpass.getpass("Мастер-пароль базы (ввод не отображается): ")
         base = Base(args.db, password, args.cli)
         base.check()
-        files = ssh_private_keys() + FILES
-        print(f"\nИсточник: файлы и исходники на этой машине. Пунктов: {len(files) + len(VALUES) + len(plan)}")
-        skipped = 0
-        for entry, path, notes in files:
-            if not Path(path).is_file():
-                print(f"  {entry}: нет файла — пропуск")
-                skipped += 1
-                continue
-            put_file(base, entry, path, notes, print)
-        for entry, source, name, notes in VALUES:
-            if put_value(base, entry, source, name, notes, print) is None:
-                skipped += 1
-        for item in plan:
-            path, same_as = item.get("path"), item.get("same_as")
-            if not item.get("entry") or not path:
-                print("  пункт без entry или path — пропуск")
-                skipped += 1
-                continue
-            if not Path(path).is_file():
-                print(f"  {item['entry']}: нет файла — пропуск")
-                skipped += 1
-                continue
-            if same_as and Path(same_as).is_file() and digest(path) == digest(same_as):
-                print(f"  {item['entry']}: совпадает с {Path(same_as).name} из {Path(same_as).parent} — второй раз не записывается")
-                continue
-            put_file(base, item["entry"], item["path"], item.get("notes", ""), print)
-        print(f"\nПеренос закончен, пропущено: {skipped}. Исходники НЕ удалены и не изменены.")
+        transfer(base, plan)
     except StoreError as exc:
         print(f"\nОШИБКА: {exc}")
         return 1

@@ -203,6 +203,27 @@ class TokenTests(unittest.TestCase):
         code, text = self.run_tool(secrets=[MASTER])  # дальше снова только мастер-пароль
         self.assertEqual(code, 0, text)
 
+    def test_setup_does_files_and_token_with_one_password(self):
+        import import_files
+        import setup
+        home = Path(self.tmp.name) / "home"
+        (home / ".ssh").mkdir(parents=True)
+        (home / ".ssh" / "k1").write_bytes(b"FIXKEY-BODY")
+        (home / ".ssh" / "k1.pub").write_text("pub")
+        with mock.patch.object(import_files, "HOME", home), mock.patch.object(import_files, "FILES", []), \
+                mock.patch.object(import_files, "LOCAL_PLAN", Path(self.tmp.name) / "none.json"), \
+                mock.patch("builtins.input", side_effect=["fixuser", "42", "fix-project"]), \
+                mock.patch.object(sc_token.getpass, "getpass", return_value="panel-pass-42"):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                setup.run(self.db, MASTER, str(self.cfg), plan=Path(self.tmp.name) / "none.json", tell=out.write)
+        text = out.getvalue()
+        self.assertIn("Шаг 1 из 2", text)
+        self.assertIn("SSH ключи/k1:", text)
+        self.assertIn("Шаг 2 из 2", text)
+        self.assertEqual(self.store_file.read_text(encoding="utf-8"), "FIXTOKEN123")
+        self.assertNoLeak(text)
+
     def test_missing_config_and_store_are_explained(self):
         code, text = self.run_tool(["--config", str(Path(self.tmp.name) / "nope.json")], secrets=[MASTER])
         self.assertEqual(code, 1)
