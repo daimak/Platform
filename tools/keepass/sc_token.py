@@ -108,7 +108,11 @@ def api(method, url, body=None, token=None):
 
 
 def ask_secret_box(prompt):
-    """Пароль через обычное окошко со вставкой Ctrl+V: консольная вставка правой кнопкой портит крайние символы."""
+    """Пароль через обычное окошко: вставка правой кнопкой в консоли портит крайние символы.
+
+    Вставка — по физической клавише V (keycode не зависит от раскладки: на русской Ctrl+V даёт Ctrl-м
+    и стандартная привязка Tk не срабатывает) или Shift+Insert. Под полем видно число введённых символов.
+    """
     try:
         import tkinter
     except ImportError:
@@ -116,8 +120,19 @@ def ask_secret_box(prompt):
     value = []
 
     def done(event=None):
+        if not entry.get():
+            hint.config(text="Поле пустое: вставь пароль (Ctrl+V или Shift+Insert) и нажми Enter.", fg="#b00")
+            return "break"
         value.append(entry.get())
         box.destroy()
+
+    def paste(event):
+        if (event.keycode == 86 and event.state & 0x0004) or (event.keycode == 45 and event.state & 0x0001):
+            entry.event_generate("<<Paste>>")
+            return "break"
+
+    def count(event=None):
+        hint.config(text=f"Введено символов: {len(entry.get())}", fg="#555")
 
     box = tkinter.Tk()  # сама форма: скрытый родитель + дочернее окно в консольном процессе окно не создавали
     box.title("Пароль личного кабинета")
@@ -125,13 +140,16 @@ def ask_secret_box(prompt):
     tkinter.Label(box, text=prompt, justify="left", anchor="w").pack(padx=14, pady=(12, 4))
     entry = tkinter.Entry(box, show="*", width=44)
     entry.pack(padx=14, pady=4, fill="x")
-    entry.focus_set()
-    tkinter.Label(box, text="Вставь из буфера (Ctrl+V) или набери и нажми Enter. Ввод не отображается.",
-                  fg="#555").pack(padx=14, pady=(0, 12))
+    hint = tkinter.Label(box, text="Вставь из буфера Ctrl+V (на любой раскладке) или Shift+Insert, затем Enter.",
+                         fg="#555", anchor="w")
+    hint.pack(padx=14, pady=(0, 12), fill="x")
     entry.bind("<Return>", done)
+    entry.bind("<Key>", paste)
+    entry.bind("<KeyRelease>", count)
+    entry.bind("<<Paste>>", lambda e: box.after(10, count))
     box.protocol("WM_DELETE_WINDOW", done)
+    entry.focus_set()
     box.mainloop()
-    box.destroy()
     return value[0] if value else None
 
 
