@@ -109,10 +109,14 @@ def load_local_plan(path, tell):
     return plan
 
 
-def transfer(base, plan, tell=print):
-    """Перенести всё в открытую базу; возвращает число пропущенных пунктов."""
-    files = ssh_private_keys() + FILES
-    tell(f"\nИсточник: файлы и исходники на этой машине. Пунктов: {len(files) + len(VALUES) + len(plan)}")
+def transfer(base, plan, tell=print, builtins=True):
+    """Перенести всё в открытую базу; возвращает число пропущенных пунктов.
+
+    builtins=False — только пункты плана (для чужой базы, например рабочей задачи работодателя).
+    """
+    files = ssh_private_keys() + FILES if builtins else []
+    values = VALUES if builtins else []
+    tell(f"\nИсточник: файлы и исходники на этой машине. Пунктов: {len(files) + len(values) + len(plan)}")
     skipped = 0
     for entry, path, notes in files:
         if not Path(path).is_file():
@@ -120,7 +124,7 @@ def transfer(base, plan, tell=print):
             skipped += 1
             continue
         put_file(base, entry, path, notes, tell)
-    for entry, source, name, notes in VALUES:
+    for entry, source, name, notes in values:
         if put_value(base, entry, source, name, notes, tell) is None:
             skipped += 1
     for item in plan:
@@ -149,13 +153,14 @@ def main(argv=None):
     ap.add_argument("--db", default=DEFAULT_DB, help="путь к базе .kdbx (по умолчанию C:\\Users\\madm\\KeePass\\platform.kdbx)")
     ap.add_argument("--cli", default=DEFAULT_CLI, help="путь к keepassxc-cli.exe")
     ap.add_argument("--plan", default=str(LOCAL_PLAN), help="файл с дополнительными пунктами (по умолчанию import_files.local.json рядом со скриптом)")
+    ap.add_argument("--only-plan", action="store_true", help="переносить только пункты из --plan, без встроенного набора Платформы")
     args = ap.parse_args(argv)
     try:
         plan = load_local_plan(args.plan, print)
         password = getpass.getpass("Мастер-пароль базы (ввод не отображается): ")
         base = Base(args.db, password, args.cli)
         base.check()
-        transfer(base, plan)
+        transfer(base, plan, builtins=not args.only_plan)
     except StoreError as exc:
         print(f"\nОШИБКА: {exc}")
         return 1
