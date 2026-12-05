@@ -21,6 +21,10 @@ PROVIDERS = {
     "openai-api": {"name": "OpenAI API", "kind": "api"},
     "anthropic-api": {"name": "Anthropic API", "kind": "api"},
     "freellmapi": {"name": "FreeLLMAPI", "kind": "gateway"},
+    # Claude Code (headless, через tools/llm/bridge.py): подписка; USD в журнале — собственная оценка CLI.
+    "claude-code": {"name": "Claude Code", "kind": "subscription"},
+    # Z.ai GLM (Coding Plan): подписка с недельной квотой токенов; остаток вносится снимками вручную.
+    "zai-glm": {"name": "Z.ai GLM (Coding Plan)", "kind": "subscription"},
 }
 
 DEFAULT_LEDGER = {

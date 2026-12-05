@@ -32,6 +32,10 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "barrymore"))
+
+from ai_usage import record_request  # noqa: E402
+
 CLAUDE = Path.home() / ".local" / "bin" / ("claude.exe" if os.name == "nt" else "claude")
 DEFAULT_MODEL = "openai-gpt-oss-20b"
 # Шлюз отдаёт 503 «All models exhausted», если у провайдера модели нет ключа: пробуем по порядку.
@@ -78,6 +82,17 @@ def mask(text: str) -> str:
     return re.sub(r"\b(freellmapi-[A-Za-z0-9_\-]{4})[A-Za-z0-9_\-]+", r"\1…", text or "")
 
 
+def log_usage(provider_id: str, model: str, input_tokens, output_tokens, cost_usd, purpose: str, summary: str) -> None:
+    """Метаданные вызова — в журнал AI-Usage (остров AI Sandbox). Тексты промптов не пишутся (ADR-003).
+    Сбой журнала не должен ломать вызов. Неизвестное остаётся пустым, а не нулём."""
+    usage = {k: v for k, v in (("input_tokens", input_tokens), ("output_tokens", output_tokens)) if v is not None}
+    cost = {"amount": cost_usd, "currency": "USD", "source": "provider_response"} if cost_usd is not None else None
+    try:
+        record_request(provider_id, model or "unknown", usage or None, cost, purpose, summary)
+    except (OSError, ValueError) as error:
+        print("[bridge] usage не записан в AI-Usage журнал: %s" % error, file=sys.stderr)
+
+
 def staff_passport(name: str) -> str:
     """Текст паспорта сотрудника (Memory/Agents/<Имя>.md) как системный промпт; адреса маскируются."""
     target = name.lower()
@@ -118,6 +133,9 @@ def freellm(prompt: str, model: str, max_tokens: int, timeout: int, system: str 
     except Exception as e:  # шлюз не запущен / тайм-аут
         return {"error": "%s: %s" % (type(e).__name__, str(e)[:200])}
     ch = (data.get("choices") or [{}])[0]
+    u = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+    log_usage("freellmapi", data.get("model", model), u.get("prompt_tokens", u.get("input_tokens")),
+              u.get("completion_tokens", u.get("output_tokens")), None, "Bridge free", "ответ получен")
     return {"brain": "freellmapi", "model": data.get("model", model), "sec": round(time.time() - t, 1),
             "text": mask(strip_think((ch.get("message") or {}).get("content", "")))}
 
@@ -150,9 +168,12 @@ def claude(prompt: str, agent: str, model: str, budget: float, timeout: int) -> 
     if model:
         cmd += ["--model", model]
     t = time.time()
+    # Дочерний Claude Code должен идти под собственным входом, а не под адресом/токеном/моделью родителя:
+    # из сессии на Z.ai (ANTHROPIC_BASE_URL) он молча ушёл бы в GLM и расход записался бы не туда.
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_MODEL")}
     try:
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=timeout)
+                           errors="replace", timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         return {"error": "тайм-аут %s с" % timeout}
     out = r.stdout.strip()
@@ -161,10 +182,15 @@ def claude(prompt: str, agent: str, model: str, budget: float, timeout: int) -> 
         data = json.loads(out[i:]) if i >= 0 else {}
     except json.JSONDecodeError:
         data = {}
+    u = data.get("usage") or {}
+    # пишем и неудачные запуски: оборванный по бюджету вызов тоже стоит денег (запуск 05.12 — 1,61 $ без ответа)
+    if data:
+        log_usage("claude-code", model or "auto", u.get("input_tokens"), u.get("output_tokens"),
+                  data.get("total_cost_usd"), "Bridge claude",
+                  "ответ получен" if data.get("result") else "без ответа: %s" % mask(str(data.get("subtype") or "?"))[:80])
     if not data.get("result"):
         return {"error": mask((data.get("subtype") or r.stderr.strip() or out)[:400] or "пустой ответ"),
                 "session_id": data.get("session_id"), "cost_usd": data.get("total_cost_usd")}
-    u = data.get("usage") or {}
     return {"brain": "claude", "model": model or "auto", "agent": agent or "-", "sec": round(time.time() - t, 1),
             "session_id": data.get("session_id"),
             "cost_usd": data.get("total_cost_usd"), "input_tokens": u.get("input_tokens"),
