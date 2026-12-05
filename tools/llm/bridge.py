@@ -163,8 +163,12 @@ def claude(prompt: str, agent: str, model: str, budget: float, timeout: int) -> 
            "--permission-mode", "plan", "--max-budget-usd", str(budget),
            # без субагентов: размытый вопрос 05.12 разошёлся по фоновым Agent и съел бюджет без ответа
            "--disallowedTools", "Agent,Bash,Edit,Write"]
+    # меньше накладных токенов на старте: без MCP-серверов и навыков (замер 05.12: ~22k → ~8k токенов на пустой вопрос)
+    cmd += ["--strict-mcp-config", "--disable-slash-commands"]
     if agent:
         cmd += ["--agent", agent]
+    else:
+        cmd += ["--tools", "Read,Grep,Glob"]  # мосту нужно только чтение; у субагента набор задан его паспортом
     if model:
         cmd += ["--model", model]
     t = time.time()
