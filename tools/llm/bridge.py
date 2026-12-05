@@ -15,7 +15,8 @@
 (.zcode/agents/*.md). Маршрутизация «кто о чём думает» — Docs/THREE-BRAINS.md.
 
 Свойства: ключ шлюза читается из Workspace/.env и никогда не печатается; `claude` вызывается
-с `--permission-mode plan` (не пишет файлы) и бюджетом `--max-budget-usd`; секретоподобные
+с `--permission-mode plan` (не пишет файлы), бюджетом `--max-budget-usd` и без Agent/Bash/Edit/Write;
+один запуск — один вопрос с точными путями файлов; ответ возвращается вместе с session_id; секретоподобные
 значения в ответе маскируются.
 """
 
@@ -141,7 +142,9 @@ def claude(prompt: str, agent: str, model: str, budget: float, timeout: int) -> 
     if not CLAUDE.exists():
         return {"error": "Claude Code не найден: %s" % CLAUDE}
     cmd = [str(CLAUDE), "-p", prompt, "--output-format", "json",
-           "--permission-mode", "plan", "--max-budget-usd", str(budget)]
+           "--permission-mode", "plan", "--max-budget-usd", str(budget),
+           # без субагентов: размытый вопрос 05.12 разошёлся по фоновым Agent и съел бюджет без ответа
+           "--disallowedTools", "Agent,Bash,Edit,Write"]
     if agent:
         cmd += ["--agent", agent]
     if model:
@@ -159,9 +162,11 @@ def claude(prompt: str, agent: str, model: str, budget: float, timeout: int) -> 
     except json.JSONDecodeError:
         data = {}
     if not data.get("result"):
-        return {"error": mask((data.get("subtype") or r.stderr.strip() or out)[:400] or "пустой ответ")}
+        return {"error": mask((data.get("subtype") or r.stderr.strip() or out)[:400] or "пустой ответ"),
+                "session_id": data.get("session_id"), "cost_usd": data.get("total_cost_usd")}
     u = data.get("usage") or {}
     return {"brain": "claude", "model": model or "auto", "agent": agent or "-", "sec": round(time.time() - t, 1),
+            "session_id": data.get("session_id"),
             "cost_usd": data.get("total_cost_usd"), "input_tokens": u.get("input_tokens"),
             "output_tokens": u.get("output_tokens"), "text": mask((data.get("result") or "").strip())}
 
