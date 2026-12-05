@@ -255,7 +255,7 @@ const LANG = {
         subtitle: "Центральный водоворот • Граница неизведанного",
         shortDesc: "Пост на кольце вокруг водоворота — место для вопросов о неизвестном, проверки гипотез и осторожного исследования опасных явлений.",
         badge: "UNKNOWN & DEEP STUDY",
-        status: "Исследовательская концепция; никаких активных измерений пока нет."
+        status: "Капитан — Сэнку (с 05.12): гипотеза → эксперимент → замер. Станция следит за неизвестным; сетевые измерения — по слову руководителя проекта."
       }
     },
 
@@ -526,7 +526,7 @@ const LANG = {
         subtitle: "Central Vortex • The Unknown Frontier",
         shortDesc: "A station on the ring around the vortex is a place for questions about the unknown, testing hypotheses, and carefully studying dangerous phenomena.",
         badge: "UNKNOWN & DEEP STUDY",
-        status: "Research concept; no active measurements are being made."
+        status: "Captain — Senku (since 05.12): hypothesis → experiment → measurement. The station watches the unknown; network measurements run only on the owner's word."
       }
     },
 
