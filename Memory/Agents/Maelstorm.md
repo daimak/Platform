@@ -1,7 +1,7 @@
 # Паспорт Агента: Maelstorm
 **Роль:** Смотритель исследовательского архипелага — Atlas Outpost, Life Tree Sanctuary, Maelstrom Observatory
 **Дата создания:** 2026-11-01
-**Статус:** УВОЛЕН 05.12.2026 по решению Sovereign («освободить Мельсторма от должности»). Паспорт сохранён как история; в штат не возвращать, задания не выдавать. Архипелаг Maelstorm: Life Tree Sanctuary — свободное место без хозяина; судьба Atlas Outpost и Maelstrom Observatory — на решении Sovereign.
+**Статус:** УВОЛЕН 05.12.2026 по решению Sovereign («освободить Мельсторма от должности»). Паспорт сохранён как история; в штат не возвращать, задания не выдавать. Архипелаг Maelstorm: Life Tree Sanctuary — свободное место без хозяина; Atlas Outpost передан Магеллану как форпост его обсерватории; Maelstrom Observatory — без капитана.
 **Домен:** Estate / три острова Maelstorm: `maelstormAtlas`, `lifeTreeSanctuary`, `maelstromObservatory` (`languages.js`); маячки `eVo/dashboard/maelstorm.html`
 
 ---

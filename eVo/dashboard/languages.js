@@ -241,7 +241,7 @@ const LANG = {
         subtitle: "Картографический форпост • Цитадель наблюдения",
         shortDesc: "Высокая цитадель на западном острове — удобная точка для карт, наблюдений и сопоставления уже известных земель.",
         badge: "CHARTS & OBSERVATION",
-        status: "Исследовательская концепция; функции форпоста можно уточнить позже."
+        status: "Форпост Navigation Observatory: капитан — Магеллан (с 05.12, после увольнения смотрителя архипелага)."
       },
       lifeTreeSanctuary: {
         title: "LIFE TREE SANCTUARY",
@@ -512,7 +512,7 @@ const LANG = {
         subtitle: "Cartography Outpost • Citadel of Observation",
         shortDesc: "The tall citadel on the western island is a natural place for maps, observations, and comparing already known lands.",
         badge: "CHARTS & OBSERVATION",
-        status: "Research concept; the outpost's functions can be refined later."
+        status: "An outpost of the Navigation Observatory: captain — Magellan (since 05.12, after the archipelago's keeper was dismissed)."
       },
       lifeTreeSanctuary: {
         title: "LIFE TREE SANCTUARY",
