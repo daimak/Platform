@@ -154,7 +154,7 @@
       "passport": "Memory/Agents/Neumann.md",
       "runtime": ".claude/agents/neumann.md, .zcode/agents/neumann.md; FreeLLMAPI — bridge.py free -a neumann",
       "metric": "хранилище секретов построено (Н-1), аудит Холмса и Risk scan пройден, в отчётах нет выдуманных фактов — перевод на службу",
-      "last_pocket_result": null,
+      "last_pocket_result": "Н-1, стадия «команда подумала — лидер собрал» 05.12 (Report-2026-12-05-neumann-N1-secrets-vault.md): референс 18 утверждений, схема двух уровней, варианты мест копий; хранилище не построено, ждёт решений Sovereign",
       "note": "нанят 05.12 по слову Sovereign («сравнимый по силе со мной»); CEO-1 — мой выбор как «на ступень ниже Дмитрия», он может изменить; первая задача Н-1 «Хранилище секретов» командная, лидер — фон Нейман"
     },
     {
