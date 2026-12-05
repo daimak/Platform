@@ -87,3 +87,7 @@ eVo/dashboard/projects/didox-status-board/
 
 # Barrymore state_probe snapshot (local)
 Memory/Barrymore/Briefings/.probe-last.json
+
+# Secrets management, local-only: cloud API addresses of the employer project and the
+# path to its token store (tools/keepass/sc_token.example.json is the committed sample)
+tools/keepass/*.local.json

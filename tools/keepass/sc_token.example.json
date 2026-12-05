@@ -1,0 +1,10 @@
+{
+  "_comment": "Образец. Скопировать в sc_token.local.json (он в git не попадает) и заполнить настоящими значениями.",
+  "auth_url": "https://<адрес identity API>/identity/v3/auth/tokens",
+  "api_url": "https://<адрес регионального API>",
+  "exclude_network": "<имя общей внешней сети, которая видна любому токену>",
+  "store_dir": "C:\\<путь к папке дашборда с token_store.py>",
+  "group": "Стенд",
+  "env_name": "SC_TOKEN",
+  "lifetime_hours": 24
+}
