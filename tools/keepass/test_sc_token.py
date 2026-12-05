@@ -151,6 +151,8 @@ class TokenTests(unittest.TestCase):
         code, text = self.run_tool(secrets=[MASTER], boxes=["panel-pass-42"], answers=["fixuser", "42", "fix-project"])
         self.assertEqual(code, 1)
         self.assertIn("неверны", text)
+        self.assertIn("Сводка без значений", text)
+        self.assertIn("не-латинских среди них: 0", text)
         self.assertFalse(self.store_file.exists())
         self.assertNoLeak(text)
 

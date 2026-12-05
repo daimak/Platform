@@ -184,7 +184,14 @@ def issue_token(cfg, creds):
         pass
     if reason:
         hint += f" Ответ API: {reason[:200]}."
-    raise ToolError(f"Токен не выдан (HTTP {code}).{hint}")
+    password = creds["password"]
+    odd = sum(1 for ch in password if not (ch.isascii() and ch.isprintable()))
+    shape = (f" Сводка без значений: пароль {len(password)} символов, не-латинских среди них: {odd}"
+             + (" — похоже на русскую раскладку, проверьте пароль." if odd else "")
+             + f"; логин {len(creds['login'])} символов, «@» в нём: {creds['login'].count('@')}"
+             + f"; номер аккаунта {'только цифры' if creds['account'].isdigit() else 'с не-цифрами'} ({len(creds['account'])})"
+             + f"; имя проекта {len(creds['project'])} символов.")
+    raise ToolError(f"Токен не выдан (HTTP {code}).{hint}{shape}")
 
 
 def list_networks(cfg, token):
