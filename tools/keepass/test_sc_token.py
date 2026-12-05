@@ -108,11 +108,12 @@ class TokenTests(unittest.TestCase):
         self.server.server_close()
         self.tmp.cleanup()
 
-    def run_tool(self, args=(), secrets=(), answers=()):
-        """Возвращает (код, весь вывод). secrets — скрытый ввод по порядку, answers — обычный."""
+    def run_tool(self, args=(), secrets=(), boxes=(), answers=()):
+        """Возвращает (код, весь вывод). secrets — мастер-пароль, boxes — ввод в окошке пароля, answers — обычный."""
         out = io.StringIO()
-        pending_secrets, pending_answers = list(secrets), list(answers)
+        pending_secrets, pending_boxes, pending_answers = list(secrets), list(boxes), list(answers)
         with mock.patch.object(sc_token.getpass, "getpass", side_effect=lambda *a, **k: pending_secrets.pop(0)), \
+                mock.patch.object(sc_token, "ask_secret_box", side_effect=lambda *a, **k: pending_boxes.pop(0)), \
                 mock.patch("builtins.input", side_effect=lambda *a, **k: pending_answers.pop(0)), \
                 contextlib.redirect_stdout(out):
             code = sc_token.main(["--config", str(self.cfg), "--db", str(self.db), "--no-env", *args])
@@ -123,7 +124,7 @@ class TokenTests(unittest.TestCase):
             self.assertNotIn(value, text)
 
     def test_first_run_asks_creds_once_and_saves_token(self):
-        code, text = self.run_tool(secrets=[MASTER, "panel-pass-42"], answers=["fixuser", "42", "fix-project"])
+        code, text = self.run_tool(secrets=[MASTER], boxes=["panel-pass-42"], answers=["fixuser", "42", "fix-project"])
         self.assertEqual(code, 0, text)
         self.assertEqual(self.store_file.read_text(encoding="utf-8"), "FIXTOKEN123")
         self.assertEqual(STATE["seen_user"], {"name": "fixuser", "domain": {"name": "42"}})
@@ -137,7 +138,7 @@ class TokenTests(unittest.TestCase):
         self.assertNotIn("FIXTOKEN123", listing)
 
     def test_second_run_needs_only_master_password(self):
-        self.run_tool(secrets=[MASTER, "panel-pass-42"], answers=["fixuser", "42", "fix-project"])
+        self.run_tool(secrets=[MASTER], boxes=["panel-pass-42"], answers=["fixuser", "42", "fix-project"])
         before = self.store_file.stat().st_mtime_ns
         code, text = self.run_tool(secrets=[MASTER])
         self.assertEqual(code, 0, text)
@@ -147,15 +148,26 @@ class TokenTests(unittest.TestCase):
 
     def test_wrong_panel_password_saves_nothing(self):
         STATE["password"] = "other"
-        code, text = self.run_tool(secrets=[MASTER, "panel-pass-42"], answers=["fixuser", "42", "fix-project"])
+        code, text = self.run_tool(secrets=[MASTER], boxes=["panel-pass-42"], answers=["fixuser", "42", "fix-project"])
         self.assertEqual(code, 1)
         self.assertIn("неверны", text)
         self.assertFalse(self.store_file.exists())
         self.assertNoLeak(text)
 
+    def test_pasted_password_with_stray_space_is_trimmed_and_resaved(self):
+        code, text = self.run_tool(secrets=[MASTER], boxes=["panel-pass-42 \r\n"], answers=["fixuser", "42", "fix-project"])
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.store_file.read_text(encoding="utf-8"), "FIXTOKEN123")
+        self.assertIn("лишние пробелы", text)  # при вводе
+        self.assertNoLeak(text)
+        # второй запуск берёт из базы уже вычищенный пароль и проходит без окошка
+        code, text = self.run_tool(secrets=[MASTER])
+        self.assertEqual(code, 0, text)
+        self.assertNotIn("лишние пробелы", text)
+
     def test_token_of_wrong_project_is_not_saved(self):
         STATE["networks"] = ["external-network"]
-        code, text = self.run_tool(secrets=[MASTER, "panel-pass-42"], answers=["fixuser", "42", "fix-project"])
+        code, text = self.run_tool(secrets=[MASTER], boxes=["panel-pass-42"], answers=["fixuser", "42", "fix-project"])
         self.assertEqual(code, 1)
         self.assertIn("только внешнюю сеть", text)
         self.assertFalse(self.store_file.exists())
@@ -163,7 +175,7 @@ class TokenTests(unittest.TestCase):
 
     def test_token_rejected_by_api_is_not_saved(self):
         STATE["reject"] = True
-        code, text = self.run_tool(secrets=[MASTER, "panel-pass-42"], answers=["fixuser", "42", "fix-project"])
+        code, text = self.run_tool(secrets=[MASTER], boxes=["panel-pass-42"], answers=["fixuser", "42", "fix-project"])
         self.assertEqual(code, 1)
         self.assertIn("API не принимает", text)
         self.assertFalse(self.store_file.exists())
@@ -171,14 +183,14 @@ class TokenTests(unittest.TestCase):
 
     def test_api_down_is_reported_without_traceback(self):
         self.server.shutdown()
-        code, text = self.run_tool(secrets=[MASTER, "panel-pass-42"], answers=["fixuser", "42", "fix-project"])
+        code, text = self.run_tool(secrets=[MASTER], boxes=["panel-pass-42"], answers=["fixuser", "42", "fix-project"])
         self.assertEqual(code, 1)
         self.assertIn("Нет связи с API", text)
         self.assertNotIn("Traceback", text)
         self.assertNoLeak(text)
 
     def test_status_valid_expired_and_unreachable(self):
-        self.run_tool(secrets=[MASTER, "panel-pass-42"], answers=["fixuser", "42", "fix-project"])
+        self.run_tool(secrets=[MASTER], boxes=["panel-pass-42"], answers=["fixuser", "42", "fix-project"])
         code, text = self.run_tool(["--status"])
         self.assertEqual(code, 0, text)
         self.assertIn("действует", text)
@@ -194,9 +206,9 @@ class TokenTests(unittest.TestCase):
         self.assertNoLeak(text)
 
     def test_reset_creds_replaces_panel_password(self):
-        self.run_tool(secrets=[MASTER, "panel-pass-42"], answers=["fixuser", "42", "fix-project"])
+        self.run_tool(secrets=[MASTER], boxes=["panel-pass-42"], answers=["fixuser", "42", "fix-project"])
         STATE["password"] = "panel-pass-new"
-        code, text = self.run_tool(["--reset-creds"], secrets=[MASTER, "panel-pass-new"],
+        code, text = self.run_tool(["--reset-creds"], secrets=[MASTER], boxes=["panel-pass-new"],
                                    answers=["fixuser", "42", "fix-project"])
         self.assertEqual(code, 0, text)
         self.assertNoLeak(text)

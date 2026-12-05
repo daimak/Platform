@@ -107,33 +107,69 @@ def api(method, url, body=None, token=None):
         raise ToolError(f"Нет связи с API ({type(exc).__name__}).") from None
 
 
-def issue_token(cfg, creds):
-    account = creds["account"]
-    body = {"auth": {
-        "identity": {"methods": ["password"],
-                     "password": {"user": {"name": creds["login"], "domain": {"name": account},
-                                           "password": creds["password"]}}},
-        "scope": {"project": {"name": creds["project"], "domain": {"name": account}}},
-    }}
-    code, headers, raw = api("POST", cfg["auth_url"], body)
-    body = None
-    token = headers.get("X-Subject-Token")
-    if code != 201 or not token:
-        hint = " Логин, номер аккаунта или пароль неверны." if code in (400, 401) else ""
-        reason = ""
-        try:
-            reason = str(json.loads(raw.decode("utf-8")).get("error", {}).get("message") or "").strip()
-        except (ValueError, AttributeError):
-            pass
-        if reason:
-            hint += f" Ответ API: {reason[:200]}. Запустите с --reset-creds и введите доступ заново."
-        raise ToolError(f"Токен не выдан (HTTP {code}).{hint}")
-    expires = ""
+def ask_secret_box(prompt):
+    """Пароль через обычное окошко со вставкой Ctrl+V: консольная вставка правой кнопкой портит крайние символы."""
     try:
-        expires = str(json.loads(raw.decode("utf-8")).get("token", {}).get("expires_at") or "")
+        import tkinter
+    except ImportError:
+        return None
+    root = tkinter.Tk()
+    root.withdraw()
+    value = []
+
+    def done(event=None):
+        value.append(entry.get())
+        box.destroy()
+
+    box = tkinter.Toplevel(root)
+    box.title("Пароль личного кабинета")
+    box.attributes("-topmost", True)
+    tkinter.Label(box, text=prompt, justify="left", anchor="w").pack(padx=14, pady=(12, 4))
+    entry = tkinter.Entry(box, show="*", width=44)
+    entry.pack(padx=14, pady=4, fill="x")
+    entry.focus_set()
+    tkinter.Label(box, text="Вставь из буфера (Ctrl+V) или набери и нажми Enter. Ввод не отображается.",
+                  fg="#555").pack(padx=14, pady=(0, 12))
+    entry.bind("<Return>", done)
+    box.protocol("WM_DELETE_WINDOW", done)
+    entry.focus_force()
+    box.mainloop()
+    root.destroy()
+    return value[0] if value else None
+
+
+def issue_token(cfg, creds):
+    """Пароль пробуется как есть, затем без крайних пробелов и переносов (их добавляет вставка)."""
+    account = creds["account"]
+    attempts = [creds["password"]]
+    trimmed = creds["password"].strip()
+    if trimmed and trimmed != creds["password"]:
+        attempts.append(trimmed)
+    code, headers, raw, reason = 0, {}, b"", ""
+    for index, password in enumerate(attempts):
+        body = {"auth": {
+            "identity": {"methods": ["password"],
+                         "password": {"user": {"name": creds["login"], "domain": {"name": account},
+                                               "password": password}}},
+            "scope": {"project": {"name": creds["project"], "domain": {"name": account}}},
+        }}
+        code, headers, raw = api("POST", cfg["auth_url"], body)
+        token = headers.get("X-Subject-Token")
+        if code == 201 and token:
+            expires = ""
+            try:
+                expires = str(json.loads(raw.decode("utf-8")).get("token", {}).get("expires_at") or "")
+            except (ValueError, AttributeError):
+                pass
+            return token, expires, index
+    hint = " Логин, номер аккаунта или пароль неверны." if code in (400, 401) else ""
+    try:
+        reason = str(json.loads(raw.decode("utf-8")).get("error", {}).get("message") or "").strip()
     except (ValueError, AttributeError):
         pass
-    return token, expires
+    if reason:
+        hint += f" Ответ API: {reason[:200]}."
+    raise ToolError(f"Токен не выдан (HTTP {code}).{hint}")
 
 
 def list_networks(cfg, token):
@@ -196,10 +232,15 @@ def issue(cfg, store, base, no_env=False, reset=False, ask_secret=ask_password, 
     if reset or any(base.get(names[key]) is None for key in CREDS):
         tell("\nНужны данные от личного кабинета облачного провайдера — те же четыре, что вводились")
         tell("в старом скрипте выпуска токена. Скрипт сохранит их в базу и больше спрашивать не будет.")
+        tell("Пароль откроется отдельным окошком — вставь его туда клавишами Ctrl+V, затем Enter.")
         creds = {"login": ask_line("  1 из 4. Логин личного кабинета (обычно e-mail): ").strip(),
                  "account": ask_line("  2 из 4. Номер аккаунта (account_id): ").strip(),
                  "project": ask_line("  3 из 4. Имя проекта: ").strip(),
-                 "password": ask_secret("  4 из 4. Пароль личного кабинета (ввод не отображается): ")}
+                 "password": (ask_secret("  4 из 4. Пароль личного кабинета (ввод не отображается): ") or "")}
+        typed = creds["password"]
+        creds["password"] = typed.strip()  # вставка тянет за собой пробел или перенос, а база хранит только одну строку
+        if typed != creds["password"]:
+            tell("Из пароля убраны лишние пробелы или перенос в начале/конце (так бывает при вставке из буфера).")
         empty = [title for key, title in (("login", "логин"), ("account", "номер аккаунта"), ("project", "имя проекта"), ("password", "пароль")) if not creds[key]]
         if empty:
             raise ToolError(f"Остались пустыми: {', '.join(empty)}. Каждое поле нужно набрать и нажать Enter. Запустите снова.")
@@ -209,7 +250,10 @@ def issue(cfg, store, base, no_env=False, reset=False, ask_secret=ask_password, 
     creds = {key: base.get(names[key]) for key in CREDS}
 
     tell("\nВыпускаю токен…")
-    token, expires = issue_token(cfg, creds)
+    token, expires, variant = issue_token(cfg, creds)
+    if variant:
+        base.set(names["password"], creds["password"].strip(), notes=NOTES["password"])
+        tell("В пароле были лишние пробелы или перенос в начале/конце — принят вариант без них, в базе он и сохранён.")
     creds = None
     base.hide(token)
     try:
@@ -264,7 +308,7 @@ def main(argv=None):
         print("личного кабинета (те же, что в старом скрипте выпуска токена).\n")
         base = Base(args.db, ask_password("Мастер-пароль базы KeePass (ввод не отображается): "), args.cli)
         issue(cfg, store, base, no_env=args.no_env, reset=args.reset_creds,
-              ask_secret=getpass.getpass, ask_line=input)
+              ask_secret=ask_secret_box or getpass.getpass, ask_line=input)
         return 0
     except (ToolError, StoreError) as exc:
         print(f"\nОШИБКА: {exc}")
