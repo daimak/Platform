@@ -120,6 +120,13 @@ def issue_token(cfg, creds):
     token = headers.get("X-Subject-Token")
     if code != 201 or not token:
         hint = " Логин, номер аккаунта или пароль неверны." if code in (400, 401) else ""
+        reason = ""
+        try:
+            reason = str(json.loads(raw.decode("utf-8")).get("error", {}).get("message") or "").strip()
+        except (ValueError, AttributeError):
+            pass
+        if reason:
+            hint += f" Ответ API: {reason[:200]}. Запустите с --reset-creds и введите доступ заново."
         raise ToolError(f"Токен не выдан (HTTP {code}).{hint}")
     expires = ""
     try:
