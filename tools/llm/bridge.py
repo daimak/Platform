@@ -204,7 +204,7 @@ def staff() -> list:
     """Штат для делегирования: паспорт + где у сотрудника есть мозг."""
     claude_dir = ROOT / ".claude" / "agents"
     zcode_dir = ROOT / ".zcode" / "agents"
-    skip = {"README", "STAFF-TABLE", "PAIZA-LEONARDO", "Solomon-journal"}
+    skip = {"README", "STAFF-TABLE", "PAIZA-LEONARDO", "Solomon-journal", "Maelstorm"}  # Maelstorm — уволен 05.12
     rows = []
     for p in sorted((ROOT / "Memory" / "Agents").glob("*.md")):
         if p.stem in skip:

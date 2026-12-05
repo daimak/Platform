@@ -245,10 +245,10 @@ const LANG = {
       },
       lifeTreeSanctuary: {
         title: "LIFE TREE SANCTUARY",
-        subtitle: "Древо жизни • Исследование живых систем",
-        shortDesc: "Остров с Древом жизни можно посвятить изучению природы, взаимосвязей и закономерностей живого мира.",
+        subtitle: "Древо жизни • Загадочная долина",
+        shortDesc: "Долина без хозяина: здесь можно помедитировать, собрать сход штата или просто отдохнуть.",
         badge: "LIFE & NATURAL SYSTEMS",
-        status: "Исследовательская концепция; отдельный функционал пока не задан."
+        status: "Свободное место — хозяина нет и не будет (решение Sovereign 05.12)."
       },
       maelstromObservatory: {
         title: "MAELSTROM OBSERVATORY",
@@ -516,10 +516,10 @@ const LANG = {
       },
       lifeTreeSanctuary: {
         title: "LIFE TREE SANCTUARY",
-        subtitle: "The Life Tree • Study of living systems",
-        shortDesc: "The island with the Life Tree could be dedicated to studying nature, interconnections, and patterns of the living world.",
+        subtitle: "The Life Tree • Hidden Valley",
+        shortDesc: "A valley with no owner: a place to meditate, to call a council of the staff, or simply to rest.",
         badge: "LIFE & NATURAL SYSTEMS",
-        status: "Research concept; no dedicated functionality has been set."
+        status: "Free ground — there is and will be no owner (Sovereign's decision, 05.12)."
       },
       maelstromObservatory: {
         title: "MAELSTROM OBSERVATORY",

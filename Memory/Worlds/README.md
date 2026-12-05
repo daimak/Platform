@@ -8,8 +8,8 @@
 | # | Мир | Файл | Суть |
 |---|-----|------|------|
 | 1 | **Estate** (World & Command Center) | `eVo/dashboard/index.html` | Центр власти: острова Trading Quarter, Harbor, Navigation Observatory (Магеллан, Хантер), Memory Library, AI Sandbox, Workshop, Study, Sinbad Market. Данные островов — ключи в `eVo/dashboard/languages.js`, логика — `app.js` |
-| 2 | **Engine Core Atoll** (Engineering Archipelago) | `eVo/dashboard/engine-core.html` | Инженерный архипелаг. Список островов — `ENGINE_ISLANDS` в `engine-core.js` |
-| 3 | **Maelstorm** (Research Archipelago) | `eVo/dashboard/maelstorm.html` | Исследовательский архипелаг Мэлшторма (Мэлшторм — житель 3 островов) |
+| 2 | **Engine Core Atoll** (Engineering Archipelago) | `eVo/dashboard/engine-core.html` | Инженерный архипелаг: Core Citadel + флигель (кабинет Хантера). Капитан с 05.12 — Архимед (`Memory/Agents/Archimedes.md`). Список островов — `ENGINE_ISLANDS` в `engine-core.js` |
+| 3 | **Maelstorm** (Research Archipelago) | `eVo/dashboard/maelstorm.html` | Исследовательский архипелаг: Atlas Outpost, Life Tree Sanctuary, Maelstrom Observatory. Смотритель Мельсторм уволен 05.12. **Life Tree Sanctuary — свободное место без хозяина**: загадочная долина, где можно помедитировать, собрать сход или просто отдохнуть (слово Дмитрия 05.12). Atlas Outpost и Maelstrom Observatory — без капитана, ждут решения |
 
 Навигация между мирами — карта `eVo/dashboard/world-map.html` (+ review-версия `world-map-review.html`), кнопка «🗺» в HUD каждого мира, маршрут корабля — `ROUTE_PX` в `eVo/dashboard/harbor-ship.js`.
 
