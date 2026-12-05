@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 AGENTS = ROOT / ".claude" / "agents"
 FORBIDDEN_TOOLS = {"Write", "Edit", "NotebookEdit"}
 # Носители Золотой пайцзы (ADR-006): единственные агенты с руками, остальной контракт для них тот же.
-PAIZA_HOLDERS = {"leonardo"}
+PAIZA_HOLDERS = {"leonardo", "neumann"}
 MODELS = {"sonnet", "haiku", "opus", "inherit", "fable"}
 
 try:
