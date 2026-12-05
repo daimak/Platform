@@ -113,15 +113,13 @@ def ask_secret_box(prompt):
         import tkinter
     except ImportError:
         return None
-    root = tkinter.Tk()
-    root.withdraw()
     value = []
 
     def done(event=None):
         value.append(entry.get())
         box.destroy()
 
-    box = tkinter.Toplevel(root)
+    box = tkinter.Tk()  # сама форма: скрытый родитель + дочернее окно в консольном процессе окно не создавали
     box.title("Пароль личного кабинета")
     box.attributes("-topmost", True)
     tkinter.Label(box, text=prompt, justify="left", anchor="w").pack(padx=14, pady=(12, 4))
@@ -132,9 +130,8 @@ def ask_secret_box(prompt):
                   fg="#555").pack(padx=14, pady=(0, 12))
     entry.bind("<Return>", done)
     box.protocol("WM_DELETE_WINDOW", done)
-    entry.focus_force()
     box.mainloop()
-    root.destroy()
+    box.destroy()
     return value[0] if value else None
 
 
